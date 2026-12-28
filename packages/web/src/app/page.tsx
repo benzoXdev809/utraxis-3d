@@ -37,7 +37,7 @@ import { sketchToSvg } from "@/lib/sketch";
 import { NEXT_LINES, useViewSettings } from "@/lib/view-settings";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { EarlierNotice } from "@/components/earlier-notice";
-import { NewsDialog, UpdateNotice, useUpdates } from "@/components/update-notice";
+import { NewsDialog, UpdateButton, UpdateNotice, useUpdates } from "@/components/update-notice";
 import { isDesktop } from "@/lib/save-file";
 import { watchOpenedFiles } from "@/lib/opened-files";
 import { animationOf, useProject, defaultProject, downloadProject, readProjectFile, restyle, visibleText, PART_MOVE, type Project } from "@/lib/project";
@@ -820,6 +820,7 @@ export default function Home() {
       <div className="pointer-events-none absolute bottom-5 left-5 z-[5] flex items-center gap-2 max-md:hidden">
         <img src="/icons/192x192.png" alt="" className="h-9 w-9" />
         <h1 className="text-sm font-semibold tracking-tight text-white [text-shadow:0_1px_4px_oklch(0_0_0/0.5)]">Utraxis 3D</h1>
+        <UpdateButton looking={updates.looking} newer={updates.newer} onLook={updates.look} />
       </div>
 
       {/* Drag-and-drop overlay */}

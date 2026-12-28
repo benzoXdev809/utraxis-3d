@@ -11,7 +11,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { RefreshCw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage, useT } from "@/lib/i18n";
@@ -42,8 +42,15 @@ export function useUpdates({ ready, saveNow, onMessage }: UpdatesOptions) {
   /** A version that was put off is not shown again until the next start */
   const putOff = useRef("");
   const lastLook = useRef(0);
+  /** Looking because somebody asked */
+  const [looking, setLooking] = useState(false);
+  /** The newer version that is known, also once it was put off */
+  const [newer, setNewer] = useState("");
 
-  const show = useCallback((update: Update) => setState((now) => (now.step === "installing" ? now : { step: "found", update })), []);
+  const show = useCallback((update: Update) => {
+    setNewer(update.version);
+    setState((now) => (now.step === "installing" ? now : { step: "found", update }));
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -64,13 +71,16 @@ export function useUpdates({ ready, saveNow, onMessage }: UpdatesOptions) {
   /** Asked for by hand: always answers */
   const look = useCallback(() => {
     onMessage("Looking for a new version…");
+    setLooking(true);
+    // The next look by itself can wait: this one counts
+    lastLook.current = Date.now();
     lookForUpdate().then(
       (update) => {
         if (update) { onMessage(""); show(update); }
         else onMessage("You have the latest version.");
       },
       (error: unknown) => onMessage(error instanceof Error ? error.message : String(error))
-    );
+    ).finally(() => setLooking(false));
   }, [onMessage, show]);
 
   const install = useCallback(() => {
@@ -87,7 +97,29 @@ export function useUpdates({ ready, saveNow, onMessage }: UpdatesOptions) {
     return { step: "idle" };
   }), []);
 
-  return { state, look, install, close };
+  return { state, looking, newer, look, install, close };
+}
+
+interface UpdateButtonProps {
+  looking: boolean;
+  newer: string;
+  onLook: () => void;
+}
+
+/** Always in sight: looks for a new version, and has a dot when one is waiting */
+export function UpdateButton({ looking, newer, onLook }: UpdateButtonProps) {
+  const t = useT();
+  const title = newer ? t("Version {version} is available", { version: newer }) : `${t("Look for new versions")} · ${APP_VERSION}`;
+  return (
+    <button
+      type="button" onClick={onLook} disabled={looking} title={title} aria-label={title}
+      className="pointer-events-auto relative flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-black/40 px-2.5 py-1 text-[11px] text-white/80 backdrop-blur-md transition-colors hover:bg-black/60 hover:text-white disabled:cursor-default"
+    >
+      <RefreshCw className={`h-3 w-3 ${looking ? "animate-spin" : ""}`} />
+      {t("Updates")}
+      {newer && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#ffd60a]" />}
+    </button>
+  );
 }
 
 interface UpdateNoticeProps {

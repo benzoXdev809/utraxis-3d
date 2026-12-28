@@ -7,6 +7,7 @@ Written by `npm run release` from [releases.json](packages/web/src/lib/releases.
 2026-12-28
 
 - From this version on, the app finds the next ones by itself and installs them when you agree.
+- The Updates button looks for a new version whenever you want.
 - Version 1.0.0 cannot do it: replace it once by hand, your projects stay.
 
 ## 1.0.0 · Smooth, and up to date by itself

@@ -5,6 +5,7 @@
     "title": "The next versions come to you",
     "points": [
       "From this version on, the app finds the next ones by itself and installs them when you agree.",
+      "The Updates button looks for a new version whenever you want.",
       "Version 1.0.0 cannot do it: replace it once by hand, your projects stay."
     ]
   },
