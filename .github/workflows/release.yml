@@ -25,6 +25,8 @@ jobs:
       # A wrong key or password is known here, not after the builds
       - run: |
           echo "Utraxis 3D" > "$RUNNER_TEMP/try.txt"
+          # A line break or a space can slip in when the secret is pasted
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(printf %s "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" | tr -d '\r\n' | sed 's/^ *//; s/ *$//')"
           npx tauri signer sign "$RUNNER_TEMP/try.txt"
         env:
           CI: true
@@ -58,7 +60,11 @@ jobs:
       - run: node packages/desktop/scripts/release-config.mjs "https://github.com/${{ github.repository }}/releases/latest/download/latest.json"
         env:
           UPDATER_PUBKEY: ${{ vars.UPDATER_PUBKEY }}
-      - run: npm --workspace=packages/desktop run build -- --bundles ${{ matrix.bundles }} --config src-tauri/release.conf.json -- --locked
+      - shell: bash
+        run: |
+          # A line break or a space can slip in when the secret is pasted
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(printf %s "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" | tr -d '\r\n' | sed 's/^ *//; s/ *$//')"
+          npm --workspace=packages/desktop run build -- --bundles ${{ matrix.bundles }} --config src-tauri/release.conf.json -- --locked
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
