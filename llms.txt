@@ -1,0 +1,49 @@
+# Utraxis 3D
+
+Monorepo with a visual 3D editor (web and desktop) and the embeddable React component behind it.
+
+By benzoXdev.
+
+## Packages
+
+- packages/engine — The `<Utraxis3D>` React component, imported as "utraxis3d". Renders 3D objects from text, SVGs, images, model files or basic solids, with materials, textures, animations, painting, sculpting, modeling and mosaics.
+- packages/web — The Utraxis 3D editor (Next.js, English and French). It renders the engine's component directly: what users see in the editor is what they get with the embed code. Exports PNG (up to 4K), MP4, WebM, GIF, GLB, STL, 3MF, OBJ, PLY and embed code.
+- packages/desktop — The editor as a desktop app (Tauri 2, Rust shell). Works offline; built for Windows and Linux. Installs signed updates once the person agrees.
+- tools/atelier — Makes the plates, pictures and films of the README from the demo projects.
+- tools/bench — Measures the engine against plain three.js, and the editor in a browser. Results and comparison with other tools: docs/COMPARISON.md.
+- tools/release.mjs — Puts the newest version of packages/web/src/lib/releases.json everywhere and writes CHANGELOG.md. Releases and updates: docs/DEPLOY.md.
+- examples — Six projects of 24 to 1,106 parts, with 3MF or GLB files.
+
+## Component reference
+
+Every prop, default and example: packages/engine/llms.txt. It is the only full reference, and it ships with the npm package.
+
+<Utraxis3D text="Hello 🚀" animate="spin" />
+<Utraxis3D svg="/logo.svg" material="gold" />
+<Utraxis3D solids={[{ id: 0, kind: "cylinder", at: [0, 0, 47.5], size: [80, 80, 95], wall: 3, open: "top" }]} />
+
+## Install (embed)
+
+npm pack --workspace=packages/engine
+npm install ./utraxis3d-1.0.0.tgz
+
+The package is not on npm yet: the first command builds its file, the second installs it.
+
+## Work on the project
+
+npm install
+npm run build:engine   # needed before the editor, and after each change to the engine
+npm run dev:web        # editor at localhost:3000
+npm test               # unit tests of the engine and the editor
+npm run build:desktop  # Windows installer
+npm run test:desktop   # drives the compiled Windows app
+
+## Tech stack
+
+- Engine: React, Three.js, React Three Fiber, drei, opentype.js, Manifold (WebAssembly), tsup
+- Web: Next.js 16, React 19, shadcn/ui, Tailwind CSS v4, FFmpeg WASM, Framer Motion
+- Desktop: Tauri 2 (Rust)
+
+## License
+
+MIT

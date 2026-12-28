@@ -1,0 +1,23 @@
+{
+  "name": "utraxis-3d",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:engine && npm run dev:web",
+    "dev:engine": "npm --workspace=packages/engine run dev",
+    "dev:web": "npm --workspace=packages/web run dev",
+    "build": "npm --workspace=packages/engine run build && npm --workspace=packages/web run build",
+    "start:web": "npm --workspace=packages/web run start --",
+    "build:engine": "npm --workspace=packages/engine run build",
+    "test": "npm --workspace=packages/engine run test && npm --workspace=packages/web run test",
+    "build:desktop": "npm --workspace=packages/desktop run build -- --bundles nsis",
+    "build:linux": "npm --workspace=packages/desktop run build -- --bundles deb,appimage -- --locked",
+    "test:desktop": "npm --workspace=packages/desktop run test",
+    "release": "node tools/release.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

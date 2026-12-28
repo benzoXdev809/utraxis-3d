@@ -1,0 +1,232 @@
+# utraxis3d
+
+Embeddable React component that turns SVGs, text, images and 3D model files into interactive 3D objects with PBR materials, textures, animations, and shadows.
+
+Engine of the Utraxis 3D editor, by benzoXdev.
+
+## Install
+
+npm pack --workspace=packages/engine
+npm install ./utraxis3d-1.0.0.tgz
+
+The package is not on npm yet: the first command builds its file, the second installs it.
+
+Peer dependencies: react, react-dom, three, @react-three/fiber, @react-three/drei.
+
+## Import
+
+import { Utraxis3D } from "utraxis3d";
+
+For Next.js (SSR), use dynamic import:
+
+const Utraxis3D = dynamic(
+  () => import("utraxis3d").then((m) => ({ default: m.Utraxis3D })),
+  { ssr: false }
+);
+
+## Component: Utraxis3D
+
+Renders a single 3D object. Provide one of `text`, `svg`, `image`, `model` or `solids` as content.
+
+### Content props (provide one)
+
+- text: string — Text to render in 3D. Any character works: emojis are colored shapes, and characters missing from the font (symbols, Arabic, Chinese...) are drawn with a system font.
+- font: string — Built-in Google Font name, or a URL to a .ttf/.otf/.woff file. Default: "DM Sans". Available: "DM Sans", "Bebas Neue", "Playfair Display", "Righteous", "Black Ops One", "Permanent Marker", "Rubik Mono One", "Pacifico", "Oswald", "Archivo Black", "Anton", "Audiowide", "Bungee", "Cinzel", "Fredoka", "Lobster", "Orbitron", "Poppins", "Press Start 2P", "JetBrains Mono".
+- svg: string — SVG markup or a URL. Accepts raw `<svg>...</svg>` markup, absolute URLs (`https://...`), or path URLs (`/logo.svg`, `./icon.svg`). URLs are fetched automatically.
+- textAlign: "left" | "center" | "right" (default "center") — Alignment of multi-line text. Use "\n" in `text` for line breaks.
+- letterSpacing: number (default 0) — Extra space between letters, in em.
+- lineHeight: number (default 1.1) — Line height, in em.
+- image: string — URL (or data URL) of a PNG, JPEG, WebP, GIF, AVIF or BMP picture to turn into 3D.
+- imageMode: "shape" | "photo" | "colors" | "relief" (default "shape") — "shape" traces one silhouette, "photo" cuts out the same silhouette and keeps the picture on it, "colors" traces one stacked layer per color, "relief" raises bright areas (best for photos; add svgColors to show the picture itself).
+- imageThreshold: number — Shape and photo modes: how different from the background a pixel must be, 0–1. Default: automatic.
+- imageInvert: boolean (default false) — Shape and photo modes: extrude the background instead. Relief mode: raise dark areas.
+- imageColors: number (default 6) — Colors mode: maximum number of colors, 2–16.
+- imageBackground: boolean (default false) — Colors mode: keep the background color instead of cutting it out.
+- model: string — URL (or data URL) of a GLB, GLTF, STL, OBJ, PLY, 3MF, FBX, DAE, 3DS, USDZ, AMF, WRL, VOX, STEP, IGES or BREP file, or a ZIP with a model and its textures. Scaled to fit; `depth`, `smoothness` and `bevel` do not apply.
+- modelRotation: [number, number, number] (default [0, 0, 0]) — Turn a model that lies on its side, in radians.
+
+- solids: { id: number; kind: "box"|"cylinder"|"sphere"|"cone"|"pyramid"|"prism"|"torus"|"wedge"|"gear"|"arch"|"dome"|"screw"|"art"; at: [x, y, z] (center); size: [width, depth, height]; turn?: [x, y, z] (degrees); hole?: boolean (digs into the solids); wall?: number (hollow, leaving a wall this thick); open?: "closed"|"top"|"through" (where the hollow comes out); round?: 0–1; sides?: number; color?: string; hidden?: boolean; svg?: string (the drawing of an "art" solid); name?: string }[] — Solids joined into one watertight object, in millimetres: X to the right, Y away from the viewer, Z up.
+
+If several are given, the order is model, image, solids, svg, text.
+
+An element of an `svg` can carry `data-edge="sharp"|"round"|"rod"` to choose its own edges. "rod" turns the lines of a stroke into round rods, as thick as they are wide.
+
+### Shape props
+
+- bevel: number — Bevel size 0–1 (0 = sharp edges). Default: automatic.
+- svgColors: boolean (default false) — Use the colors of the SVG, relief image or model file instead of `color`. Always on for imageMode="colors" and "photo". Default true for `text`, so that emojis keep their colors. Gradients become their average color; `currentColor` follows `color`.
+- partStyles: Record<number, { color?: string; size?: number; depth?: number; hidden?: boolean; x?: number; y?: number; turn?: number; stretchX?: number; stretchY?: number }> — Style single parts: letters of the text (spaces do not count), shapes of an SVG, pieces of a model. `size` and `depth` are relative (1 = unchanged); `depth` has no effect on models. `x` and `y` move a part (relative to the largest side), `turn` rotates it (degrees), `stretchX` and `stretchY` stretch it (1 = unchanged). Ids come from `onPartsChange`.
+
+### Mosaic and paint props
+
+- mosaic: boolean | { piece?: "cube"|"sphere"|"brick"|"pin"|"crystal"; count?: number (6–160, default 32); gap?: number (0–0.8, default 0.12); reaction?: "none"|"repel"|"attract"|"swirl"|"lift"|"grow" (default "repel"); radius?: number (default 0.18); strength?: number (default 0.5); elasticity?: number (default 0.5); motion?: "none"|"wave"|"breathe"|"jitter"; burstOnClick?: boolean; assemble?: boolean; where?: "all"|"pointer" (default "all"; "pointer" keeps the shape whole and sheds pieces around the pointer) } — Rebuild the shape from small pieces that react to the pointer.
+- burstKey: number — Increment it to scatter the pieces.
+- paint: PaintOp[] — Steps replayed on the shape: brush, erase, fill (paint bucket), cut (an invisible line the bucket does not cross) and sculpt. Produced by `onPaint`; do not write the points by hand.
+- paintTool: { tool: "brush"|"erase"|"fill"|"cut"|"pick"|"sculpt"; color: string; size: number; tolerance: number; face: boolean; mirror?: boolean; tip?: "round"|"square"; stroke?: "free"|"line"|"rect"|"ellipse"|"star"|"heart"; pattern?: { kind: "stripes"|"dots"|"checker"|"waves"|"gradient"|"speckle"; color: string; size: number; angle: number } | null; mode?: "push"|"pull"|"inflate"|"smooth"|"flatten"|"pinch"|"grab"; strength?: number } | null — Lets the user paint and sculpt with the pointer.
+- onPaint: (...ops: PaintOp[]) => void — Steps to append to `paint`: a finished stroke, its mirrored side and its shapes. A very long drag calls it more than once.
+- showDividers: boolean — Draw the invisible separations. Default: while a paint tool is set.
+- onPartMove: (id: number, x: number, y: number) => void — Lets the selected part be dragged. Store the result in `partStyles[id]`. Not available on a modeled or repeated shape.
+- gizmo: "move" | "turn" | "scale" | null — Handles in the red X, green Y and blue Z colors on the selected part or solid.
+- onPartChange: (id: number, change: PartStyle) => void — A part was moved, turned or stretched with the handles. Merge the change into `partStyles[id]`.
+- onSolidChange: (id: number, change: { at?; size?; turn? }) => void — Same for a solid. Merge the change into the solid with this id.
+- explode: number (default 0) — Exploded view of `solids`, 0–2. For display only.
+- onSolidsBuilt: (info: { size: [number, number, number]; failed: number[] }) => void — Size of the object in millimetres, and the solids that could not be made.
+- showAxes: boolean (default false) — Floor grid and X, Y, Z axes. Never part of an export.
+- shape: { circle?: -360–360; wrap?: -360–360 (cylinder); wave?: -1.5–1.5; waves?: 0.5–8 (half waves); twist?: -720–720; taper?: -0.9–0.9; bulge?: -2–2 (dome); stretchX?/stretchY?/stretchZ?: 0.25–4; lean?: -1–1; swirl?: degrees; spin?: degrees; pinch?: -0.9–0.9; path?: number[] (x, y in turn, -1 to 1: the width follows this line; text rows are written one after the other); pathSize?: number; keepParts?: boolean (move letters without bending them; default true for text) } — Model the shape. Angles are in degrees.
+- copies: { layout?: "none"|"ring"|"carousel"|"grid"|"mirror"; count?: 2–36 (default 8); spacing?: 0–2 (default 0.15) } — Repeat the shape. Copy k of part n is painted as part n + k * 100000.
+- onPickColor: (color: string) => void — The "pick" tool read a color.
+- depth: number (default 1) — Extrusion depth. Higher = thicker.
+- smoothness: number (default 0.2) — Bevel and curve quality, 0–1.
+- color: string (default "#ffffff") — Base color hex.
+
+### Plate, edge, finish and effect props
+
+- edge: "round" | "flat" | "cove" (default "round") — Profile of the bevel.
+- plate: { style?: "none"|"raised"|"engraved"|"cut"; shape?: "rounded"|"circle"|"hexagon"|"heart"|"shield"; margin?: 0–1; thickness?: 0.01–0.3; color?: string; keyring?: boolean } — A printable plate behind text and drawings: the artwork stands on it, is carved into it or goes through it (with bridges that hold the middle of letters). The plate is part 90000.
+- finish: "none" | "polished" | "grain" | "rough" | "hammered" | "brushed" | "leather" | "fabric" | "wood" | "marble" | "concrete" | "carbon" — How the surface feels. Computed in the shader: seen in images and videos, not in exported 3D files.
+- finishScale: number (0.25–4, default 1), finishStrength: number (0–1, default 0.6).
+- effect: "none" | "wave" | "ripple" | "jelly" | "glitch" | "sparkles" — Motion of the surface, repeating every 4 seconds.
+- effectStrength: number (0–1, default 0.5).
+
+### Material props
+
+- material: "default" | "plastic" | "metal" | "glass" | "rubber" | "chrome" | "gold" | "clay" | "emissive" | "holographic" | "pearl" | "velvet" | "toon" — Preset. Default: "default".
+- metalness: number — Override preset metalness (0–1).
+- roughness: number — Override preset roughness (0–1).
+- opacity: number — Override preset opacity (0–1). Below 1 enables glass-like transmission.
+- wireframe: boolean (default false) — Wireframe mode.
+
+### Texture props
+
+- texture: string — Image URL to map onto the 3D surface.
+- textureRepeat: number | [number, number] (default 1) — How many times the texture tiles, or [x, y].
+- textureRotation: number (default 0) — Texture rotation in radians.
+- textureOffset: [number, number] (default [0, 0]) — UV offset [x, y].
+
+When a texture is set, the base color is overridden to white so the texture renders at full fidelity.
+
+### Lighting props
+
+- lightPosition: [number, number, number] (default [5, 8, 5]) — Key light position [x, y, z].
+- lightIntensity: number (default 1.2) — Key light brightness.
+- ambientIntensity: number (default 0.3) — Ambient fill light.
+- shadow: boolean (default true) — Show contact shadows.
+- studio: boolean (default false) — Shadows of the shape on itself and on the floor; the image is refined once nothing moves.
+- toneMapping: "filmic" | "neutral" (default "filmic") — "neutral" stays close to the exact colors you picked.
+
+### Camera props
+
+- rotationX: number (default 0) — Initial X rotation in radians.
+- rotationY: number (default 0) — Initial Y rotation in radians.
+- zoom: number (default 8) — Camera Z distance. Auto-adjusts on narrow/portrait viewports to keep the object visible.
+- fov: number (default 50) — Field of view in degrees.
+
+### Interaction props
+
+- interactive: boolean (default true) — Master toggle. false disables drag, zoom, and cursor orbit.
+- cursorOrbit: boolean (default true) — Object subtly follows cursor.
+- orbitStrength: number (default 0.15) — Cursor-follow strength in radians.
+- draggable: boolean (default true) — Allow drag to rotate.
+- scrollZoom: boolean (default false) — Allow scroll to zoom. Off by default so embeds don't hijack page scroll.
+- resetOnIdle: boolean (default false) — Return to default position after inactivity.
+- resetDelay: number (default 2) — Seconds before reset.
+
+### Animation props
+
+- animate: "none" | "spin" | "float" | "pulse" | "wobble" | "spinFloat" | "swing" | "bounce" | "flip" | "heartbeat" | "tumble" | "orbit" | "assemble" | "rise" — Loop animation. Default: "none". With "assemble", `solids` land one after the other from the ground up, in a 12 s loop; other shapes only turn. "rise" starts as a flat picture seen from the front, then gains its thickness and turns (8 s loop).
+- animateSpeed: number (default 1) — Speed multiplier.
+- animateReverse: boolean (default false) — Reverse direction.
+- paused: boolean (default false) — Freeze the loop animation in its current pose.
+
+### Intro animation props
+
+- intro: "zoom" | "fade" | "none" — Entrance animation. Default: "zoom".
+- introDuration: number (default 2.5) — Duration in seconds.
+- introFrom: { zoom?: number; opacity?: number } — Start state.
+- introTo: { zoom?: number; opacity?: number } — End state.
+
+### Layout props
+
+- width: string | number (default "100%") — Container width.
+- height: string | number (default "100%") — Container height.
+- background: string (default "transparent") — Canvas background color.
+- className: string — CSS class on the wrapper div.
+
+### Event props
+
+- onReady: () => void — Fires when WebGL is ready and first frame is rendered.
+- onSlowDevice: (slow: boolean) => void — The device can hardly animate (no graphics card). The scene draws less by itself; drop costly effects around it, such as backdrop-filter. Called with false if it turns out to be quick.
+- onAnimationComplete: () => void — Fires when intro finishes.
+- onLoadingChange: (loading: boolean, progress: number) => void — Fires during geometry processing with loading state and progress (0-100). Geometry is processed asynchronously in batches to keep the browser responsive. Use this to show custom loading UI for complex SVGs.
+- onPartsChange: (parts: { id: number; color: string | null; label?: string }[]) => void — The parts of the shape, each time it is rebuilt.
+- onPartClick: (id: number | null) => void — A part was clicked, or null for the background. Pass `selectedPart` to draw a frame around one.
+- onError: (error: Error) => void — Fires when the SVG, font or texture can't be loaded or parsed, or when WebGL is unavailable.
+
+### Performance props
+
+- frameloop: "always" | "demand" | "never" — "demand" renders only while something moves; "never" freezes the scene. Default: "demand", or "always" when `children` are given. Pass "demand" explicitly with static children.
+- dpr: number | [number, number] (default [1, 2]) — Pixel ratio, or [min, max]. Lowered automatically on slow devices in "demand" mode.
+
+The scene also stops rendering while scrolled out of view, so `onReady` and the intro wait until it is visible.
+
+### Advanced props
+
+- fallback: React.ReactNode — Shown when WebGL is unavailable or the scene crashes.
+- resetKey: number — Increment to force position reset.
+- registerCanvas: (canvas: HTMLCanvasElement) => void — Callback with the WebGL canvas element.
+- children: React.ReactNode — Extra 3D elements rendered inside the scene.
+
+## Examples
+
+Minimal text:
+<Utraxis3D text="Hello" />
+
+A red letter and a bigger one:
+<Utraxis3D text="Hi 🚀" partStyles={{ 0: { color: "#ef233c" }, 1: { size: 1.5 } }} />
+
+An open cup, 80 mm wide with 3 mm walls:
+<Utraxis3D solids={[{ id: 0, kind: "cylinder", at: [0, 0, 47.5], size: [80, 80, 95], wall: 3, open: "top" }]} />
+
+A box with a hole through it:
+<Utraxis3D solids={[
+  { id: 0, kind: "box", at: [0, 0, 10], size: [40, 40, 20] },
+  { id: 1, kind: "cylinder", at: [0, 0, 10], size: [12, 12, 30], hole: true },
+]} />
+
+Text built from balls that move away from the pointer:
+<Utraxis3D text="3D" mosaic={{ piece: "sphere", count: 48 }} />
+
+Chrome spinning text:
+<Utraxis3D text="3D" font="Bebas Neue" animate="spin" depth={2} />
+
+SVG from file:
+<Utraxis3D svg="/logo.svg" material="gold" animate="float" />
+
+Remote SVG with texture:
+<Utraxis3D
+  svg="https://cdn.example.com/icon.svg"
+  material="gold"
+  texture="https://example.com/marble.jpg"
+  textureRepeat={2}
+/>
+
+Custom lighting:
+<Utraxis3D text="Lit" material="metal" lightPosition={[0, 10, 3]} lightIntensity={2} ambientIntensity={0.1} />
+
+No shadows, static:
+<Utraxis3D text="Clean" material="clay" shadow={false} interactive={false} intro="none" />
+
+## Important notes
+
+- Images and models are read in the browser, so files on another domain need CORS headers.
+- `solids` load the Manifold geometry kernel (WebAssembly, Apache 2.0). Most bundlers serve its file by themselves; otherwise set `assetPaths.manifold` to the folder of `manifold.wasm`.
+- Some files are downloaded when needed: the Draco decoder (gstatic.com), emojis and the CAD reader (jsDelivr). To host them yourself: `import { assetPaths } from "utraxis3d";` then set `assetPaths.draco`, `assetPaths.emoji` (SVG folder of `@discordapp/twemoji`) and `assetPaths.occt` (`dist` folder of `occt-import-js`).
+- Emojis are from Twemoji (CC BY 4.0, credit required). The CAD reader is Open CASCADE (LGPL 2.1).
+- `loadPixels(url, maxSize)` and `traceImage(pixels, options)` are exported to turn an image into SVG markup without rendering it.
+- Fills and strokes are both extruded (joins, caps and widths included). Invisible paths, clip paths and masks are ignored.
+- Creates a WebGL context. Browsers limit these to ~8-16 per page — keep to 3-4 instances max.
+- Requires a browser environment (WebGL). Use dynamic imports in Next.js for SSR safety.
+
+## License
+
+MIT

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The editor needs nothing beyond its own save_file command",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

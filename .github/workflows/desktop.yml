@@ -1,0 +1,56 @@
+name: Desktop apps
+
+# Start it by hand from the Actions tab. The installers are attached to the run.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, bundles: nsis }
+          - { os: macos-latest, bundles: "app,dmg" }
+          - { os: ubuntu-22.04, bundles: "deb,appimage" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop/src-tauri
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - if: runner.os == 'Linux'
+        run: npm run build:linux
+      - if: runner.os != 'Linux'
+        run: npm --workspace=packages/desktop run build -- --bundles ${{ matrix.bundles }}
+      - if: runner.os == 'Linux'
+        run: |
+          cargo test --locked --manifest-path packages/desktop/src-tauri/Cargo.toml
+          test -s packages/web/out/offline/manifold/manifold.wasm
+          test -s packages/web/out/offline/ffmpeg/ffmpeg-core.wasm
+          bundle=packages/desktop/src-tauri/target/release/bundle
+          deb=$(find "$bundle/deb" -maxdepth 1 -name '*.deb' -print -quit)
+          appimage=$(find "$bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit)
+          test -s "$deb" && test -s "$appimage"
+          test "$(dpkg-deb --field "$deb" Architecture)" = amd64
+          test -x "$appimage"
+      - if: runner.os == 'Windows'
+        run: npm --workspace=packages/desktop run test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: utraxis-3d-${{ matrix.os }}
+          if-no-files-found: error
+          path: packages/desktop/src-tauri/target/release/bundle/**/[Uu]traxis*

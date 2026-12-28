@@ -1,0 +1,50 @@
+{
+  "name": "utraxis3d-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Utraxis 3D editor: text, images, drawings and models into interactive 3D, in the browser.",
+  "author": "benzoXdev",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.5.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@vercel/analytics": "^2.0.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^1.0.1",
+    "next": "^16.5.3",
+    "radix-ui": "^1.4.3",
+    "react": "^19",
+    "react-dom": "^19",
+    "resend": "^6.10.0",
+    "tailwind-merge": "^3.5.0",
+    "three": "^0.183.2",
+    "utraxis3d": "file:../engine"
+  },
+  "devDependencies": {
+    "@discordapp/twemoji": "^17.0.3",
+    "@ffmpeg/core": "^0.12.10",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.183.1",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0",
+    "occt-import-js": "^0.0.23",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

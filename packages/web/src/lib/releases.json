@@ -1,0 +1,34 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-26",
+    "title": "Smooth, and up to date by itself",
+    "points": [
+      "Large structures move, paint and sculpt without freezing: solids are joined in the background.",
+      "New animation, Flat to 3D: a picture, a drawing or a logo starts flat, then rises.",
+      "The app finds its new versions and installs them when you agree.",
+      "Holes dug in a linked part follow it, and linked parts turn together.",
+      "Circles drawn as an arc, as many icons do, keep their shape."
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-12-26",
+    "title": "Large structures",
+    "points": [
+      "Four detailed structures to open and change: a cathedral, a locomotive, a clock and a city.",
+      "Exploded view, structures that build themselves, studio light.",
+      "Linux version, as a .deb package and an AppImage."
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-12-26",
+    "title": "Build in millimetres",
+    "points": [
+      "Solids and holes with exact sizes, joined for printing.",
+      "Handles to move, turn and stretch with the mouse, with X, Y and Z axes.",
+      "French, a tutorial and ready models."
+    ]
+  }
+]
