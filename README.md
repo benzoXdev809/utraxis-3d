@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+<a href="#the-film">The film</a> ·
 <a href="#open-the-workshop">Open the workshop</a> ·
 <a href="#from-flat-to-3d">From flat to 3D</a> ·
 <a href="#the-plates">The plates</a> ·
@@ -24,7 +25,15 @@
 <a href="packages/engine/README.md">React component</a>
 </p>
 
-This film is not an edit. It is the editor's **Builds itself** animation, on a project that you can open, take apart, paint and print.
+The cathedral above is not an edit. It is the editor's **Builds itself** animation, on a project that you can open, take apart, paint and print.
+
+## The film
+
+<p align="center"><a href="https://utraxis-3d.vercel.app/film"><img src=".github/assets/film.webp" width="100%" alt="The presentation film: the cathedral of 1,106 parts, with a play button."></a></p>
+
+<p align="center"><strong><a href="https://utraxis-3d.vercel.app/film">Watch it with the sound on</a></strong> · 59 seconds, 1080p, 60 images per second</p>
+
+Its 3D images are drawn by the component of this repository, its editor windows are photographs of the real one, and its music is computed by [`tools/trailer`](tools/trailer/trailer.mjs).
 
 ## From flat to 3D
 
@@ -144,6 +153,7 @@ What was checked for version 1.0.0, and what was not.
 - [`packages/web`](packages/web/README.md) · the Next.js editor, in English and French
 - [`packages/desktop`](packages/desktop/README.md) · the Tauri app
 - [`tools/atelier`](tools/atelier/atelier.mjs) · makes the plates and the films of this page from the projects
+- [`tools/trailer`](tools/trailer/trailer.mjs) · makes the presentation film, images and music
 - [`tools/bench`](tools/bench/bench.mjs) · measures the engine and the editor
 
 [Contribute](CONTRIBUTING.md) · [Product brief for an AI assistant](docs/PROMPT-GPT.md) · [Bundled licenses](packages/web/public/licenses.txt) · **benzoXdev** · [MIT](LICENSE) license

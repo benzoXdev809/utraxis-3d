@@ -69,7 +69,8 @@ node tools/bench/bench.mjs   # speed of the engine and the editor, with CHROME s
 - `packages/web/src/lib/shape-recognition.ts` — turns a hand drawn stroke of the sketch pad into a clean shape
 - `packages/web/src/lib/i18n.ts`, `french.ts` — the editor in English and French
 - `packages/web/src/lib/scenes/` — the large structures, written with the helpers of `kit.ts`; `demos.ts` lists every demo, `french-parts.ts` names their parts
-- `tools/atelier/` — makes the pictures of the documentation: `node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [compare] [name…]`, with `CHROME` set; `tools/workbench.mjs` is shared with `tools/bench/`
+- `tools/atelier/` — makes the pictures of the documentation: `node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [compare] [name…]`, with `CHROME` set; `tools/workbench.mjs` is shared with `tools/bench/` and `tools/trailer/`
+- `tools/trailer/` — makes the presentation film: `node tools/trailer/trailer.mjs look|shoot|score|cut`, with `CHROME` set; `shots.ts` is its timeline, its work files go to `.trailer/`, and the version of the website is `packages/web/public/film/utraxis-3d.mp4`
 - `packages/web/src/lib/templates.ts`, `components/welcome-dialog.tsx` — ready models and the tutorial
 - `packages/web/src/lib/sketch.ts`, `backdrop.ts`, `view-settings.ts` — free drawing, backgrounds, display preferences
 - `packages/engine/src/scene.tsx` — Three.js rendering pipeline

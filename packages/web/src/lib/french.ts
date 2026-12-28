@@ -800,4 +800,7 @@ export const FRENCH: Record<string, string> = {
   "From flat to 3D": "Du plat à la 3D",
   "Slide the bar to see what a flat picture becomes.": "Faites glisser la barre pour voir ce que devient une image plate.",
   "Make yours": "Créer le vôtre",
+  "What will you raise?": "Qu’allez-vous faire surgir ?",
+  "Every image comes from the tool itself, and the music was computed for it.": "Chaque image vient de l’outil lui-même, et la musique a été calculée pour lui.",
+  "Watch the film": "Voir le film",
 };

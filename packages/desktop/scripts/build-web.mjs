@@ -9,7 +9,7 @@
  */
 
 import { execSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,9 @@ const run = (command, env = {}) =>
 
 run("npm run build:engine");
 run("npm --workspace=packages/web run build", { NEXT_PUBLIC_DESKTOP: "1" });
+
+// The film is for visitors of the website
+rmSync(path.join(out, "film"), { recursive: true, force: true });
 
 // Geometry kernel used by the Shapes and Holes tool
 const manifold = require.resolve("manifold-3d/manifold.wasm");

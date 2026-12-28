@@ -105,6 +105,7 @@ export function CompareGallery() {
         {/* The whole page loads again: the editor starts with its own state */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90">{t("Make yours")}</a>
+        <a href="/film" className="text-sm underline underline-offset-4">{t("Watch the film")}</a>
         <a href="https://github.com/benzoXdev809/utraxis-3d" className="text-sm underline underline-offset-4">GitHub</a>
       </div>
     </main>
