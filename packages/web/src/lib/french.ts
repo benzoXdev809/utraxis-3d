@@ -561,7 +561,7 @@ export const FRENCH: Record<string, string> = {
   "Install the package": "Installez le paquet",
   "Copy and paste into your component": "Copiez-collez dans votre composant",
   "Terminal": "Terminal",
-  "The package is not on npm yet: the first line builds its file in the Utraxis 3D sources, the second adds it to your project.": "Le paquet n'est pas encore sur npm : la première ligne construit son fichier dans les sources d'Utraxis 3D, la seconde l'ajoute à votre projet.",
+  "Your project needs React 19.": "Votre projet doit utiliser React 19.",
   "Your uploaded files are not included. Add them to your public folder and check their paths.": "Vos fichiers importés ne sont pas inclus. Ajoutez-les à votre dossier public et vérifiez leurs chemins.",
   " The background blur is not part of the code.": " Le flou du fond ne fait pas partie du code.",
   "Advanced": "Avancé",

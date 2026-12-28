@@ -1,17 +1,14 @@
 # utraxis3d
 
-Turns text, SVGs, images and model files into interactive 3D React components. This is the engine of [Utraxis 3D](../../README.md), by benzoXdev.
+Turns text, SVGs, images and model files into interactive 3D React components. This is the engine of [Utraxis 3D](https://github.com/benzoXdev809/utraxis-3d), by benzoXdev.
 
 ## Install
 
 ```bash
-npm pack --workspace=packages/engine
-npm install ./utraxis3d-1.0.0.tgz
+npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.0/utraxis3d-1.0.0.tgz three @react-three/fiber @react-three/drei
 ```
 
-The package is not on npm yet: the first command builds its file, the second installs it.
-
-Peer dependencies: `react`, `react-dom`, `three`, `@react-three/fiber`, `@react-three/drei`
+The package is attached to each [release](https://github.com/benzoXdev809/utraxis-3d/releases); it is not on npm. Your project needs React 19, as these libraries do.
 
 ## Quick Start
 
@@ -159,7 +156,7 @@ Changing `burstKey` (a number) scatters them from your code.
 
 ### Paint
 
-`paint` is a list of steps replayed on the shape: brush strokes, bucket fills, eraser strokes and invisible separations that the bucket does not cross. An editor produces them with `paintTool` and `onPaint`; the [Utraxis 3D editor](../web/) does it for you and puts them in its embed code.
+`paint` is a list of steps replayed on the shape: brush strokes, bucket fills, eraser strokes and invisible separations that the bucket does not cross. An editor produces them with `paintTool` and `onPaint`; the [Utraxis 3D editor](https://github.com/benzoXdev809/utraxis-3d/tree/main/packages/web) does it for you and puts them in its embed code.
 
 ```tsx
 const [paint, setPaint] = useState<PaintOp[]>([]);

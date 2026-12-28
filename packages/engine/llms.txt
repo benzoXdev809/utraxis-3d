@@ -6,12 +6,11 @@ Engine of the Utraxis 3D editor, by benzoXdev.
 
 ## Install
 
-npm pack --workspace=packages/engine
-npm install ./utraxis3d-1.0.0.tgz
+npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.0/utraxis3d-1.0.0.tgz three @react-three/fiber @react-three/drei
 
-The package is not on npm yet: the first command builds its file, the second installs it.
+The package is attached to each GitHub release; it is not on npm.
 
-Peer dependencies: react, react-dom, three, @react-three/fiber, @react-three/drei.
+Peer dependencies: react and react-dom 19, three, @react-three/fiber, @react-three/drei.
 
 ## Import
 

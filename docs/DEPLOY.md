@@ -29,7 +29,17 @@ A desktop build writes `packages/web/out`, the website uses `packages/web/.next`
 
 ### On Vercel
 
-Import the repository and keep its root as *Root Directory*: [vercel.json](../vercel.json) takes care of the rest. Choose Node 22 or later. Look at the preview before you promote it.
+[utraxis-3d.vercel.app](https://utraxis-3d.vercel.app) is made this way. Import the repository and keep its root as *Root Directory*: [vercel.json](../vercel.json) takes care of the rest. Choose Node 22 or later. Once your GitHub account is connected to Vercel, each push to `main` updates the site.
+
+Without this connection, from a fresh copy of the repository:
+
+```sh
+npx vercel login
+npx vercel link --project utraxis-3d
+npx vercel deploy --prod
+```
+
+The free *Hobby* plan is for personal use that earns no money.
 
 ### Settings, all optional
 
@@ -56,6 +66,14 @@ Each of these services sees the IP address of the visitor. In the European Union
 ### Security headers
 
 [next.config.ts](../packages/web/next.config.ts) sends `nosniff`, a referrer policy, forbids other sites to frame the editor, and turns off camera, microphone and location. There is no complete CSP.
+
+## Installers without a key
+
+You can give people the Windows and Linux apps before you have a [key](#once-make-your-key). They work, but never look for a new version: people come back to the page for the next one.
+
+1. On GitHub, draft a release with the tag of the version, such as `v1.0.0`, and save it as a draft.
+2. **Actions → Desktop apps → Run workflow**, with this tag under *Draft release*. GitHub builds the apps from the public code, drives them on Windows and on Linux, and attaches those that pass, with their checksums and the React package.
+3. Look at the files, then press **Publish release**.
 
 ## Updates for everybody
 
@@ -185,7 +203,7 @@ Without a graphics card, the editor lightens itself: shorter opening, simpler sh
 
 ## macOS
 
-**Actions → Desktop apps → Run workflow** builds the app and the DMG, and the Windows and Linux packages, without releasing anything. Nobody has started the macOS version yet: check its signature, its notarization and that it runs before you give it to anybody.
+**Actions → Desktop apps → Run workflow** builds the app and the DMG. Nobody has started the macOS version yet: check its signature, its notarization and that it runs before you give it to anybody.
 
 ## Project page
 
@@ -204,4 +222,6 @@ npm run build:engine
 npm pack --dry-run --workspace=packages/engine
 ```
 
-Look at the packed files, install them in an empty project, and check that the name `utraxis3d` is free on npm. Then `npm publish --workspace=packages/engine`, with your account. A published version cannot be replaced. [Engine documentation](../packages/engine/README.md).
+Look at the packed files and install them in an empty project. Both workflows attach the package to the release, where anybody installs it with the command of the [engine documentation](../packages/engine/README.md).
+
+To put it on npm too: `npm login`, then `npm publish --workspace=packages/engine`. A published version cannot be replaced, and npm shows the email address of your account to everybody. Change the install command in the two `llms.txt`, the engine's README and `embed-dialog.tsx`.

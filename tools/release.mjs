@@ -46,7 +46,7 @@ const steps = [
   ...packages.map((name) => ["package-lock.json", after(new RegExp(`"packages/${name}": \\{\\n(?: {6}"name": .+\\n)? {6}"version": "`))]),
   ["packages/desktop/src-tauri/Cargo.toml", after(/name = "utraxis-3d"\nversion = "/)],
   ["packages/desktop/src-tauri/Cargo.lock", after(/name = "utraxis-3d"\nversion = "/)],
-  ...["packages/engine/README.md", "packages/engine/llms.txt", "llms.txt"].map((file) => [file, after(/utraxis3d-/)]),
+  ...["packages/engine/README.md", "packages/engine/llms.txt", "llms.txt"].flatMap((file) => [[file, after(/releases\/download\/v/)], [file, after(/utraxis3d-/)]]),
   ["CHANGELOG.md", () => changelog],
 ];
 

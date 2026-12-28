@@ -161,10 +161,10 @@ export function generateProps(p: Project): string {
   return lines.join("\n");
 }
 
-/** The whole code to copy: imports, constants and the component. */
-/** Builds the package file, then installs it */
-const INSTALL = `npm pack --workspace=packages/engine\nnpm install ./utraxis3d-${APP_VERSION}.tgz`;
+/** The package, with the libraries that it leaves to the project */
+const INSTALL = `npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v${APP_VERSION}/utraxis3d-${APP_VERSION}.tgz three @react-three/fiber @react-three/drei`;
 
+/** The whole code to copy: imports, constants and the component. */
 export function generateSnippet(project: Project, activeSvg: string): string {
   const strokes = project.paint[project.inputTab];
   const importLine = strokes.length > 0 ? `import { Utraxis3D, type PaintOp } from "utraxis3d";` : `import { Utraxis3D } from "utraxis3d";`;
@@ -276,7 +276,7 @@ export function EmbedDialog({ open, onOpenChange, project, activeSvg }: EmbedDia
               lineNumbers={false}
             />
             <p className="mt-2 text-[11px] text-muted-foreground">
-              {t("The package is not on npm yet: the first line builds its file in the Utraxis 3D sources, the second adds it to your project.")}</p>
+              {t("Your project needs React 19.")}</p>
           </Step>
 
           <Step number={2} title={isTextMode ? t("Add the component to your project") : t("Copy and paste into your component")}>

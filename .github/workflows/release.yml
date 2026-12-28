@@ -78,10 +78,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - uses: actions/download-artifact@v4
         with:
           path: built
       - run: node packages/desktop/scripts/update-manifest.mjs built dist "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+      # The React package, at the address that its documentation gives
+      - run: npm ci
+      - run: npm run build:engine
+      - run: npm pack --workspace=packages/engine --pack-destination dist
       - run: |
           mv dist/notes.md notes.md
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Utraxis 3D ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*

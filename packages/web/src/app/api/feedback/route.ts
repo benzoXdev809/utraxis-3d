@@ -211,6 +211,9 @@ function isRateLimited(key: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Without its button, nobody has a reason to call it
+  if (process.env.NEXT_PUBLIC_FEEDBACK !== "1") return NextResponse.json({ error: "Not found" }, { status: 404 });
+
   if (!isAllowedRequest(req)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

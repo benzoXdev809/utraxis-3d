@@ -1,7 +1,14 @@
 name: Desktop apps
 
-# Start it by hand from the Actions tab. The installers are attached to the run.
-on: workflow_dispatch
+# Start it by hand from the Actions tab. The installers are attached to the run
+# and, when a draft release is named, to that release too.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Draft release that receives the Windows and Linux files, such as v1.0.0
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -47,10 +54,69 @@ jobs:
           test -s "$deb" && test -s "$appimage"
           test "$(dpkg-deb --field "$deb" Architecture)" = amd64
           test -x "$appimage"
+      # The app itself, on a virtual screen: a first visit, a large structure, exports, a restart
+      - if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb libfuse2
+          bundle="$PWD/packages/desktop/src-tauri/target/release/bundle"
+          sudo apt-get install -y "$(find "$bundle/deb" -maxdepth 1 -name '*.deb' -print -quit)"
+          appimage=$(find "$bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit)
+          for app in /usr/bin/utraxis-3d "$appimage"; do
+            xvfb-run -a -s "-screen 0 1280x900x24" node packages/desktop/scripts/smoke-test-linux.mjs "$app" "$RUNNER_TEMP/shots/$(basename "$app")"
+          done
+      - if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-pictures
+          path: ${{ runner.temp }}/shots/**/*.png
       - if: runner.os == 'Windows'
         run: npm --workspace=packages/desktop run test
       - uses: actions/upload-artifact@v4
         with:
           name: utraxis-3d-${{ matrix.os }}
           if-no-files-found: error
-          path: packages/desktop/src-tauri/target/release/bundle/**/[Uu]traxis*
+          path: |
+            packages/desktop/src-tauri/target/release/bundle/**/*.exe
+            packages/desktop/src-tauri/target/release/bundle/**/*.dmg
+            packages/desktop/src-tauri/target/release/bundle/**/*.deb
+            packages/desktop/src-tauri/target/release/bundle/**/*.AppImage
+
+  # Only what passed its checks gets here. macOS stays out: nobody has started it yet
+  attach:
+    if: ${{ !cancelled() && inputs.release != '' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node tools/release.mjs --check "$RELEASE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: utraxis-3d-windows-latest
+          path: built/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: utraxis-3d-ubuntu-22.04
+          path: built/linux
+      - run: npm ci
+      - run: npm run build:engine
+      - run: |
+          mkdir files
+          npm pack --workspace=packages/engine --pack-destination files
+          find built -type f | while read -r file; do
+            name=$(basename "$file")
+            mv "$file" "files/${name// /-}"
+          done
+          cd files
+          test "$(ls | wc -l)" = 4
+          sha256sum * | tee SHA256SUMS.txt
+          gh release upload "$RELEASE" * --clobber --repo "$GITHUB_REPOSITORY"

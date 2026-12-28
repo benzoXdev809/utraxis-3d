@@ -6,6 +6,8 @@
 
 <p align="center">In the browser, on Windows and on Linux · No account · Free software, by <strong>benzoXdev</strong></p>
 
+<p align="center"><strong><a href="https://utraxis-3d.vercel.app">Open it in your browser</a> · <a href="https://github.com/benzoXdev809/utraxis-3d/releases/latest">Download for Windows or Linux</a></strong></p>
+
 <p align="center">
 <a href="#open-the-workshop">Open the workshop</a> ·
 <a href="#from-flat-to-3d">From flat to 3D</a> ·
@@ -59,7 +61,15 @@ One slider, **Exploded view**, takes a construction apart. The exported file sta
 
 ## Open the workshop
 
-You need **Node.js 22 or later** and a browser with WebGL 2.
+**[utraxis-3d.vercel.app](https://utraxis-3d.vercel.app)** · Nothing to install, any browser with WebGL 2.
+
+Walk straight into a model: [cathedral](https://utraxis-3d.vercel.app/?demo=cathedral) · [locomotive](https://utraxis-3d.vercel.app/?demo=locomotive) · [clock](https://utraxis-3d.vercel.app/?demo=clock) · [city](https://utraxis-3d.vercel.app/?demo=city) · [launch pad](https://utraxis-3d.vercel.app/?demo=launch-pad) · [moon station](https://utraxis-3d.vercel.app/?demo=moon-station).
+
+The [apps for Windows and Linux](https://github.com/benzoXdev809/utraxis-3d/releases/latest) are the same editor, without the network.
+
+### From the sources
+
+You need **Node.js 22 or later**.
 
 ```sh
 git clone https://github.com/benzoXdev809/utraxis-3d.git
@@ -68,7 +78,7 @@ npm ci
 npm run dev
 ```
 
-Then walk straight into a model: [cathedral](http://localhost:3000/?demo=cathedral) · [locomotive](http://localhost:3000/?demo=locomotive) · [clock](http://localhost:3000/?demo=clock) · [city](http://localhost:3000/?demo=city) · [launch pad](http://localhost:3000/?demo=launch-pad) · [moon station](http://localhost:3000/?demo=moon-station).
+The editor opens at [localhost:3000](http://localhost:3000).
 
 | For | Command | Result |
 | --- | --- | --- |
