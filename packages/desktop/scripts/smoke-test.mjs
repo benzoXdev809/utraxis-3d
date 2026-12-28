@@ -36,6 +36,8 @@ const PORT = 9333;
 /** The machines of GitHub have two cores and no graphics card: everything gets more time there */
 const SOFTWARE = !!(process.env.CI || process.env.SOFTWARE);
 const SLOW = SOFTWARE ? 4 : 1;
+/** How much longer an answer may take. Waiting for one costs nothing when it comes */
+const PATIENCE = SOFTWARE ? 15 : 1;
 // A throwaway profile: the user's own projects are never touched
 const profile = mkdtempSync(path.join(tmpdir(), "utraxis-3d-test-"));
 
@@ -78,7 +80,7 @@ async function open(...files) {
   let said = "", reason = "nothing answered";
   child.stderr.on("data", (text) => { said += text; });
   child.once("error", (error) => { said += error.message; });
-  for (let attempt = 0; attempt < 60 * SLOW && child.exitCode === null; attempt++) {
+  for (let attempt = 0; attempt < 60 * PATIENCE && child.exitCode === null; attempt++) {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
       const page = browser.contexts()[0].pages()[0];
@@ -111,7 +113,7 @@ async function close({ child, browser }) {
 
 const problems = [];
 function watch(page) {
-  page.setDefaultTimeout(8000 * SLOW);
+  page.setDefaultTimeout(8000 * PATIENCE);
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("request", (r) => {
@@ -138,7 +140,7 @@ async function settle() {
 }
 
 await check("opens with a 3D canvas", async () => {
-  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
+  await page.waitForSelector("canvas", { timeout: 15_000 * PATIENCE });
   await settle();
   await shoot("start");
   const renderer = await page.evaluate(() => {
@@ -246,7 +248,7 @@ await page.evaluate(() => {
   };
 });
 async function saved(count) {
-  await page.waitForFunction((n) => window.__saved.length >= n, count, { timeout: 40_000 * SLOW });
+  await page.waitForFunction((n) => window.__saved.length >= n, count, { timeout: 40_000 * PATIENCE });
   const file = await page.evaluate(() => window.__saved.at(-1));
   return { ...file, text: String.fromCharCode(...file.start) };
 }
@@ -634,7 +636,7 @@ await check("takes a structure of a thousand parts apart, and still exports it w
   await expectPrintable();
   await page.getByRole("button", { name: "Download 3D" }).click();
   await dialog.getByText("3MF", { exact: true }).click();
-  await dialog.getByText("206.0 × 78.0 × 106.3 mm").waitFor({ timeout: 15_000 * SLOW });
+  await dialog.getByText("206.0 × 78.0 × 106.3 mm").waitFor({ timeout: 15_000 * PATIENCE });
   const before = await page.evaluate(() => window.__saved.length);
   await dialog.getByRole("button", { name: "Download .3mf" }).click();
   const file = await saved(before + 1);
@@ -701,7 +703,7 @@ await check("remembers an imported model after a restart", async () => {
   session = await open();
   page = session.page;
   watch(page);
-  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
+  await page.waitForSelector("canvas", { timeout: 15_000 * PATIENCE });
   await settle();
   await shoot("after-restart");
   await openPanel();
@@ -713,7 +715,7 @@ await check("opens the file it is launched with", async () => {
   session = await open(path.join(folder, "cube.step"));
   page = session.page;
   watch(page);
-  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
+  await page.waitForSelector("canvas", { timeout: 15_000 * PATIENCE });
   await openPanel();
   await page.getByText("cube.step").first().waitFor();
   await settle();
@@ -723,7 +725,7 @@ await check("opens the file it is launched with", async () => {
 await check("gives the file of a second launch to the open window", async () => {
   const second = spawn(app, [path.join(folder, "poster.obj")], { env });
   const code = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { second.kill(); reject(new Error("A second window stayed open")); }, 10_000);
+    const timer = setTimeout(() => { second.kill(); reject(new Error("A second window stayed open")); }, 10_000 * PATIENCE);
     second.once("exit", (result) => { clearTimeout(timer); resolve(result); });
   });
   await openPanel();
