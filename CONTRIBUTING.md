@@ -29,6 +29,8 @@ npm test
 npm run build
 ```
 
+Five tests of the engine need the fonts that the desktop build downloads. They are skipped until you have run `npm --workspace=packages/desktop run build:web` once.
+
 | Level | Command | Looks at |
 | --- | --- | --- |
 | Engine and editor | `npm test` | Watertight shapes, files, projects, undo, translations |
