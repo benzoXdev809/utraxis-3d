@@ -2,6 +2,7 @@ name: Release
 
 # A tag such as v1.2.0 builds every installer, signs the updates and prepares a
 # draft release. Nothing reaches anybody until you press "Publish release".
+# Without the key of docs/DEPLOY.md, it is skipped.
 on:
   push:
     tags: ["v*.*.*"]
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   check:
+    if: vars.UPDATER_PUBKEY != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
