@@ -72,6 +72,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LANGUAGES, setLanguage, useLanguage, useT } from "@/lib/i18n";
+import { isDesktop } from "@/lib/save-file";
 import { APP_VERSION, looksByItself, setLooksByItself } from "@/lib/updates";
 
 interface ControlsPanelProps extends PartsProps {
@@ -666,7 +667,9 @@ export function ControlsPanel({
       {/* 9. Project */}
       <Section icon={FolderOpen} title={t("Project")} open={openSection === "project"} onToggle={() => toggleSection("project")}>
         <p className="text-[11px] text-muted-foreground">
-          {t("Your work is saved automatically in this browser. Save a file to back it up or share it.")}</p>
+          {isDesktop
+            ? t("Your work is saved automatically and comes back at the next start. Save a file to back it up or share it.")
+            : t("The page starts over when it is reloaded. Save a file to keep your project or share it.")}</p>
         <div className="grid grid-cols-3 gap-2">
           <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={onSaveProject}>
             <Save className="h-3.5 w-3.5" />

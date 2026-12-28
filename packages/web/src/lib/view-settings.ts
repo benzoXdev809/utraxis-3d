@@ -11,7 +11,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { STORAGE_KEYS, readStored } from "@/lib/storage";
+import { STORAGE_KEYS, readStored, startsOver } from "@/lib/storage";
 
 /** Separations are drawn while painting, all the time, or not at all */
 export type Lines = "painting" | "always" | "hidden";
@@ -46,6 +46,7 @@ export function useViewSettings() {
   const [view, setView] = useState(defaultView);
   // Read after mount, so server and client HTML match
   useEffect(() => {
+    if (startsOver()) return;
     try { setView(parseView(readStored(STORAGE_KEYS.view))); } catch { /* storage blocked */ }
   }, []);
   const change = useCallback((patch: Partial<ViewSettings> | ((view: ViewSettings) => Partial<ViewSettings>)) => {

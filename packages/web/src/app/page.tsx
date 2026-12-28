@@ -36,6 +36,7 @@ import { backdropKind } from "@/lib/backdrop";
 import { sketchToSvg } from "@/lib/sketch";
 import { NEXT_LINES, useViewSettings } from "@/lib/view-settings";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
+import { EarlierNotice } from "@/components/earlier-notice";
 import { NewsDialog, UpdateNotice, useUpdates } from "@/components/update-notice";
 import { isDesktop } from "@/lib/save-file";
 import { watchOpenedFiles } from "@/lib/opened-files";
@@ -86,7 +87,7 @@ export default function Home() {
   const language = useLanguage();
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   // --- Editor state ---
-  const { project, ready, saveFailed, saveNow, update, undo, redo, canUndo, canRedo } = useProject();
+  const { project, ready, saveFailed, keepForNextVersion, earlier, forgetEarlier, bringBack, update, undo, redo, canUndo, canRedo } = useProject();
   const { inputTab } = project;
   const [pixelSvg, setPixelSvg] = useState("");
   const [textSvg, setTextSvg] = useState("");
@@ -163,7 +164,7 @@ export default function Home() {
   const handleCanvasError = useCallback((error: Error) => setMessage(error.message), []);
 
   // --- New versions ---
-  const updates = useUpdates({ ready, saveNow, onMessage: setMessage });
+  const updates = useUpdates({ ready, saveNow: keepForNextVersion, onMessage: setMessage });
   const [news, setNews] = useState(false);
 
   // --- Export ---
@@ -806,6 +807,12 @@ export default function Home() {
       <NewsDialog open={news} onOpenChange={setNews} />
       {!recording && !exportPreviewOpen && !welcome && (
         <UpdateNotice state={updates.state} onInstall={updates.install} onClose={updates.close} onShowNews={() => setNews(true)} />
+      )}
+      {!recording && !exportPreviewOpen && !welcome && updates.state.step === "idle" && earlier && (
+        <EarlierNotice
+          onBringBack={() => { bringBack(); setSelectedPart(null); setResetKey((k) => k + 1); }}
+          onClose={forgetEarlier}
+        />
       )}
       <WelcomeDialog open={welcome} onOpenChange={changeWelcome} onTemplate={openTemplate} requested={requestedDemo} ready={ready} modelsOnly={modelsOnly} />
 

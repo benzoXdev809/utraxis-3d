@@ -137,7 +137,7 @@ What was checked for version 1.0.0, and what was not.
 
 | Check | Result |
 | --- | --- |
-| Unit tests | 486: 291 for the engine, 191 for the editor, 4 for the desktop shell |
+| Unit tests | 490: 291 for the engine, 195 for the editor, 4 for the desktop shell |
 | Compiled Windows app | 52 checks out of 52, without a single network request |
 | Windows installer | Installs, opens a file, closes, uninstalls without a trace |
 | Update from an old version, on Windows and Linux | Refuses a forged file, installs the signed one, brings the project back |

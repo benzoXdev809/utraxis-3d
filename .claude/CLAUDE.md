@@ -108,6 +108,7 @@ node tools/bench/bench.mjs   # speed of the engine and the editor, with CHROME s
 - The desktop build sets `NEXT_PUBLIC_DESKTOP=1` (static export, no API routes) and must never need the network: looking for updates is the only use of it, it stays silent when it fails and can be turned off
 - A version is only written in `releases.json`: `npm run release` copies it, `npm run release -- --check` fails when a file is behind
 - English is the language of the editor, the documentation and the plates; French is a choice of the person
+- The website starts over at each loading (`startsOver`) and offers the last project (`earlier-notice.tsx`); the desktop app goes on with it. What was saved is only replaced once something is made
 - Storage names are in `web/src/lib/storage.ts`: a renamed one must move what was saved under the former name
 - Width and height default to `"100%"` — the component fills its parent
 - MIT asks every copy to keep the copyright notices: `LICENSE` and `packages/web/public/licenses.txt`

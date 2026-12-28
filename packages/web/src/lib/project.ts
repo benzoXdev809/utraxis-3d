@@ -35,7 +35,7 @@ import { GRID_SIZES, LOGO_PIXELS } from "@/lib/logo-pixels";
 import { defaultBackdrop, fillBackdrop, type BackdropSettings } from "@/lib/backdrop";
 import { saveFile } from "@/lib/save-file";
 import { tube } from "@/lib/solids";
-import { STORAGE_KEYS, readStored } from "@/lib/storage";
+import { STORAGE_KEYS, goOnNextTime, readStored, startsOver } from "@/lib/storage";
 
 export type FileKind = "svg" | "image" | "model";
 export type ImageMode = "photo" | "colors" | "shape" | "relief";
@@ -612,8 +612,13 @@ export function useProject() {
   const [settingsFailed, setSaveFailed] = useState(false);
   const [assetFailed, setAssetFailed] = useState(false);
   const saveFailed = settingsFailed || assetFailed;
+  /** The project of the last visit, when the editor started over without it */
+  const [earlier, setEarlier] = useState<Project | null>(null);
+  const [startedOver, setStartedOver] = useState(false);
+  /** Nothing was made yet: what was saved before stays as it is */
+  const blank = startedOver && state.past.length === 0 && state.future.length === 0;
 
-  // Restore the last session. Done after mount so server and client HTML match.
+  // Find the last session. Done after mount so server and client HTML match.
   const savedAsset = useRef("");
   useEffect(() => {
     let cancelled = false;
@@ -631,7 +636,15 @@ export function useProject() {
         restored = fileData ? { ...restored, fileData } : { ...restored, fileKind: "svg", fileName: "" };
       }
       if (cancelled) return;
-      if (restored) dispatch({ type: "restore", project: restored });
+      const over = startsOver();
+      goOnNextTime(false);
+      if (over) {
+        setStartedOver(true);
+        // Somebody who only looked around has nothing to bring back
+        if (restored && JSON.stringify(restored) !== JSON.stringify(parseProject(defaultProject))) setEarlier(restored);
+      } else if (restored) {
+        dispatch({ type: "restore", project: restored });
+      }
       setReady(true);
     })();
     return () => { cancelled = true; };
@@ -640,13 +653,13 @@ export function useProject() {
   // The imported file is saved on its own, and only when it changes
   const { fileData } = state.project;
   useEffect(() => {
-    if (!ready || fileData === savedAsset.current) return;
+    if (!ready || blank || fileData === savedAsset.current) return;
     savedAsset.current = fileData;
     void saveAsset(fileData).then((saved) => {
       // An older write may finish after a newer one has started
       if (savedAsset.current === fileData) setAssetFailed(!saved);
     });
-  }, [fileData, ready]);
+  }, [fileData, ready, blank]);
 
   // Save shortly after the last change, and right away when leaving the page
   const latest = useRef(state.project);
@@ -667,7 +680,7 @@ export function useProject() {
     }
   }, []);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || blank) return;
     dirty.current = true;
     const timer = setTimeout(saveNow, 400);
     window.addEventListener("pagehide", saveNow);
@@ -675,11 +688,24 @@ export function useProject() {
       clearTimeout(timer);
       window.removeEventListener("pagehide", saveNow);
     };
-  }, [state.project, ready, saveNow]);
+  }, [state.project, ready, blank, saveNow]);
+
+  /** Before a new version takes the place of this one: the project comes back in it */
+  const keepForNextVersion = useCallback((): boolean => {
+    if (!saveNow()) return false;
+    goOnNextTime(!blank);
+    return true;
+  }, [saveNow, blank]);
 
   const update = useCallback((patch: Partial<Project>) => {
     dispatch({ type: "update", patch, time: Date.now() });
   }, []);
+  const forgetEarlier = useCallback(() => setEarlier(null), []);
+  /** Open the project of the last visit. Undo goes back to the present one */
+  const bringBack = useCallback(() => {
+    if (earlier) update(earlier);
+    setEarlier(null);
+  }, [earlier, update]);
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
 
@@ -687,7 +713,10 @@ export function useProject() {
     project: state.project,
     ready,
     saveFailed,
-    saveNow,
+    keepForNextVersion,
+    earlier,
+    forgetEarlier,
+    bringBack,
     update,
     undo,
     redo,

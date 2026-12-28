@@ -12,7 +12,7 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { saveFile } from "@/lib/save-file";
-import { STORAGE_KEYS, readStored } from "@/lib/storage";
+import { STORAGE_KEYS, goOnNextTime, readStored } from "@/lib/storage";
 import { useT } from "@/lib/i18n";
 
 export default function EditorError({ error, reset }: { error: Error; reset: () => void }) {
@@ -39,7 +39,7 @@ export default function EditorError({ error, reset }: { error: Error; reset: () 
       <p className="max-w-md text-sm text-muted-foreground">
         {t("Your project is still saved on this device. Try again first. If the same screen comes back, save a copy, then start over.")}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button onClick={reset}>{t("Try again")}</Button>
+        <Button onClick={() => { goOnNextTime(true); reset(); }}>{t("Try again")}</Button>
         <Button
           variant="outline"
           onClick={() => {

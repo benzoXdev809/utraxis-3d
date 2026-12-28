@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { defaultProject, movePaint, moveStyles, parseProject, restyle, useProject, visibleText, type Project } from "@/lib/project";
 import { loadAsset, saveAsset } from "@/lib/asset-store";
+import { goOnNextTime } from "@/lib/storage";
 import { hasOwnColors, importFiles } from "@/lib/import-file";
 import { generateProps } from "@/components/embed-dialog";
 
@@ -27,6 +28,7 @@ const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeo
 
 beforeEach(async () => {
   localStorage.clear();
+  sessionStorage.clear();
   await saveAsset("");
 });
 
@@ -178,6 +180,71 @@ describe("letter styles", () => {
   });
 });
 
+describe("a page that is loaded again", () => {
+  const save = (patch: Partial<Project>) => localStorage.setItem("utraxis3d:project", JSON.stringify({ ...defaultProject, ...patch }));
+  const saved = () => JSON.parse(localStorage.getItem("utraxis3d:project")!) as Project;
+
+  it("starts over, and offers the last project", async () => {
+    save({ text: "Mine", depth: 3 });
+    const { current, unmount } = await mount();
+    expect(current.value.project).toEqual(defaultProject);
+    expect(current.value.earlier?.text).toBe("Mine");
+    await act(async () => current.value.bringBack());
+    expect(current.value.project).toMatchObject({ text: "Mine", depth: 3 });
+    expect(current.value.earlier).toBeNull();
+    await act(async () => current.value.undo());
+    expect(current.value.project.text).toBe(defaultProject.text);
+    await unmount();
+  });
+
+  it("leaves what was saved alone until something is made", async () => {
+    const data = "data:model/stl;base64,AAAA";
+    await saveAsset(data);
+    save({ inputTab: "file", fileKind: "model", fileName: "mine.stl" });
+    // Loaded twice by mistake: the work is still there
+    for (let i = 0; i < 2; i++) {
+      const { current, unmount } = await mount();
+      await wait(600);
+      window.dispatchEvent(new Event("pagehide"));
+      expect(saved().fileName).toBe("mine.stl");
+      expect(await loadAsset()).toBe(data);
+      expect(current.value.earlier?.fileData).toBe(data);
+      await unmount();
+    }
+    const { current, unmount } = await mount();
+    await act(async () => current.value.update({ text: "New" }));
+    await wait(600);
+    expect(saved().text).toBe("New");
+    expect(await loadAsset()).toBe("");
+    // Still offered during this visit, with its file
+    await act(async () => current.value.bringBack());
+    await wait(600);
+    expect(saved().fileName).toBe("mine.stl");
+    expect(await loadAsset()).toBe(data);
+    await unmount();
+  });
+
+  it("offers nothing to somebody who made nothing", async () => {
+    save({});
+    const { current, unmount } = await mount();
+    expect(current.value.earlier).toBeNull();
+    await unmount();
+  });
+
+  it("goes on with the project when a new version takes its place, once", async () => {
+    const first = await mount();
+    await act(async () => first.current.value.update({ text: "Kept" }));
+    expect(first.current.value.keepForNextVersion()).toBe(true);
+    await first.unmount();
+    const second = await mount();
+    expect(second.current.value.project.text).toBe("Kept");
+    await second.unmount();
+    const third = await mount();
+    expect(third.current.value.project.text).toBe(defaultProject.text);
+    await third.unmount();
+  });
+});
+
 describe("autosave", () => {
   it("brings back an imported model, kept out of localStorage", async () => {
     const data = `data:application/octet-stream;base64,${"A".repeat(6_000_000)}`;
@@ -188,6 +255,7 @@ describe("autosave", () => {
     expect(localStorage.getItem("utraxis3d:project")!.length).toBeLessThan(20_000);
     expect(await loadAsset()).toBe(data);
 
+    goOnNextTime(true);
     const second = await mount();
     expect(second.current.value.project.fileKind).toBe("model");
     expect(second.current.value.project.fileData).toBe(data);
@@ -196,6 +264,7 @@ describe("autosave", () => {
 
   it("falls back to an empty file tab when the asset is gone", async () => {
     localStorage.setItem("utraxis3d:project", JSON.stringify({ ...defaultProject, inputTab: "file", fileKind: "image", fileName: "a.png" }));
+    goOnNextTime(true);
     const { current, unmount } = await mount();
     expect(current.value.ready).toBe(true);
     expect(current.value.project.fileKind).toBe("svg");
