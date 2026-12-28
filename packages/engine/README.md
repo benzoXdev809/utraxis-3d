@@ -5,7 +5,7 @@ Turns text, SVGs, images and model files into interactive 3D React components. T
 ## Install
 
 ```bash
-npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.0/utraxis3d-1.0.0.tgz three @react-three/fiber @react-three/drei
+npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.1/utraxis3d-1.0.1.tgz three @react-three/fiber @react-three/drei
 ```
 
 The package is attached to each [release](https://github.com/benzoXdev809/utraxis-3d/releases); it is not on npm. Your project needs React 19, as these libraries do.

@@ -2,6 +2,13 @@
 
 Written by `npm run release` from [releases.json](packages/web/src/lib/releases.json), which the app shows under "What's new".
 
+## 1.0.1 · The next versions come to you
+
+2026-12-28
+
+- From this version on, the app finds the next ones by itself and installs them when you agree.
+- Version 1.0.0 cannot do it: replace it once by hand, your projects stay.
+
 ## 1.0.0 · Smooth, and up to date by itself
 
 2026-12-26

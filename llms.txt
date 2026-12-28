@@ -24,7 +24,7 @@ Every prop, default and example: packages/engine/llms.txt. It is the only full r
 
 ## Install (embed)
 
-npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.0/utraxis3d-1.0.0.tgz three @react-three/fiber @react-three/drei
+npm install https://github.com/benzoXdev809/utraxis-3d/releases/download/v1.0.1/utraxis3d-1.0.1.tgz three @react-three/fiber @react-three/drei
 
 The package is attached to each GitHub release; it is not on npm.
 

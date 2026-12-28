@@ -1,6 +1,6 @@
 {
   "name": "utraxis3d-web",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The Utraxis 3D editor: text, images, drawings and models into interactive 3D, in the browser.",
   "author": "benzoXdev",

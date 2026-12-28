@@ -1,6 +1,6 @@
 [package]
 name = "utraxis-3d"
-version = "1.0.0"
+version = "1.0.1"
 description = "Turn text, images, SVGs and 3D models into interactive 3D"
 license = "MIT"
 authors = ["benzoXdev"]
