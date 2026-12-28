@@ -71,12 +71,12 @@ jobs:
           name: ${{ matrix.os }}
           if-no-files-found: error
           path: |
-            packages/desktop/src-tauri/target/release/bundle/**/*.exe
-            packages/desktop/src-tauri/target/release/bundle/**/*.deb
-            packages/desktop/src-tauri/target/release/bundle/**/*.AppImage
-            packages/desktop/src-tauri/target/release/bundle/**/*.dmg
-            packages/desktop/src-tauri/target/release/bundle/**/*.app.tar.gz
-            packages/desktop/src-tauri/target/release/bundle/**/*.sig
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.exe
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.deb
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.AppImage
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.dmg
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.app.tar.gz
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.sig
 
   draft:
     needs: build

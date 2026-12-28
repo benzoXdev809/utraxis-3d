@@ -9,12 +9,17 @@ on:
         description: Draft release that receives the Windows and Linux files, such as v1.0.0
         type: string
         default: ""
+      run:
+        description: Attach what this earlier run built and checked, instead of building again (its number)
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: ${{ inputs.run == '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -98,10 +103,10 @@ jobs:
           name: utraxis-3d-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            packages/desktop/src-tauri/target/release/bundle/**/*.exe
-            packages/desktop/src-tauri/target/release/bundle/**/*.dmg
-            packages/desktop/src-tauri/target/release/bundle/**/*.deb
-            packages/desktop/src-tauri/target/release/bundle/**/*.AppImage
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D_*.exe
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D_*.dmg
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D_*.deb
+            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D_*.AppImage
 
   # Only what passed its checks gets here
   attach:
@@ -110,6 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE: ${{ inputs.release }}
@@ -124,20 +130,26 @@ jobs:
         with:
           name: utraxis-3d-windows-latest
           path: built/windows
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           name: utraxis-3d-ubuntu-22.04
           path: built/linux
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - run: npm ci
       - run: npm run build:engine
       - run: |
           mkdir files
           npm pack --workspace=packages/engine --pack-destination files
-          find built -type f | while read -r file; do
+          # The tools that make the AppImage can lie next to it
+          find built -type f -name 'Utraxis 3D_*' | while read -r file; do
             name=$(basename "$file")
             mv "$file" "files/${name// /-}"
           done
           cd files
+          ls -l
           test "$(ls | wc -l)" = 4
           sha256sum * | tee SHA256SUMS.txt
           gh release upload "$RELEASE" * --clobber --repo "$GITHUB_REPOSITORY"
