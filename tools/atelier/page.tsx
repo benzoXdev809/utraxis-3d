@@ -127,7 +127,7 @@ async function picture(solids: SolidShape[], [rotationX, rotationY]: [number, nu
   view("never");
   await wait(50);
   frame([mesh], share);
-  await studioOf(state!.scene)!.still({ floor: true });
+  await studioOf(state!.scene)!.still({ floor: true, patience: Infinity });
   const url = state!.gl.domElement.toDataURL("image/png");
   const camera = state!.camera.clone();
   mesh.updateWorldMatrix(true, false);
@@ -151,7 +151,7 @@ async function pictureOf({ id, props, angle: [rotationX, rotationY] }: Source, w
   view("never");
   await wait(50);
   frame(meshes, share);
-  await studioOf(state!.scene)!.still({ floor: false });
+  await studioOf(state!.scene)!.still({ floor: false, patience: Infinity });
   return {
     url: state!.gl.domElement.toDataURL("image/png"),
     triangles: meshes.reduce((sum, { geometry }) => sum + geometry.index!.count / 3, 0),

@@ -12,6 +12,13 @@
  *
  * Words after the command run only the checks whose name contains one of them,
  * to try again quickly: `node scripts/smoke-test.mjs rods French`.
+ *
+ * `essentials` runs those that a machine without a graphics card ends in minutes:
+ * GitHub builds the installers on such machines. Every check has to pass on a real
+ * computer before a version is released.
+ *
+ * `SOFTWARE=1` draws without the graphics card, as on the machines of GitHub. From
+ * cmd, `start /affinity 3 /b /wait node scripts/smoke-test.mjs` keeps two cores.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -27,7 +34,8 @@ const app = path.resolve(here, "../src-tauri/target/release/utraxis-3d.exe");
 const shots = path.join(folder, "screenshots");
 const PORT = 9333;
 /** The machines of GitHub have two cores and no graphics card: everything gets more time there */
-const SLOW = process.env.CI ? 4 : 1;
+const SOFTWARE = !!(process.env.CI || process.env.SOFTWARE);
+const SLOW = SOFTWARE ? 4 : 1;
 // A throwaway profile: the user's own projects are never touched
 const profile = mkdtempSync(path.join(tmpdir(), "utraxis-3d-test-"));
 
@@ -36,7 +44,13 @@ makeTestFiles();
 
 /** Without these the app is not ready for the others */
 const FIRST_CHECKS = 3;
-const only = process.argv.slice(2).map((word) => word.toLowerCase());
+const ESSENTIALS = [
+  "letters ready", "emojis", "opens the file tool", "imports logo", "imports heart", "imports knot", "imports cube", "imports a model",
+  "watertightness", "exports glb", "exports stl", "exports 3mf", "exports a png", "exports without", "broken file", "finds its fonts",
+  "after a restart", "launched with", "second launch", "first launch", "no network request",
+];
+const words = process.argv.slice(2).map((word) => word.toLowerCase());
+const only = words.includes("essentials") ? ESSENTIALS : words;
 let asked = 0;
 
 const results = [];
@@ -56,7 +70,7 @@ async function check(name, action) {
 const env = {
   ...process.env,
   WEBVIEW2_USER_DATA_FOLDER: profile,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}${process.env.CI ? " --enable-unsafe-swiftshader" : ""}`,
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}${SOFTWARE ? " --enable-unsafe-swiftshader --use-angle=swiftshader" : ""}`,
 };
 
 async function open(...files) {
@@ -127,7 +141,11 @@ await check("opens with a 3D canvas", async () => {
   await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
   await settle();
   await shoot("start");
-  return page.url();
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    return gl?.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  });
+  return `${page.url()} ${renderer}`;
 });
 
 await check("greets a first visit, in the language chosen", async () => {

@@ -77,11 +77,11 @@ jobs:
           foreach ($hive in 'HKLM:', 'HKCU:') {
             $key = "$hive\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
             New-Item $key -Force | Out-Null
-            Set-ItemProperty $key 'utraxis-3d.exe' '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
+            Set-ItemProperty $key 'utraxis-3d.exe' '--remote-debugging-port=9333 --enable-unsafe-swiftshader --use-angle=swiftshader'
           }
       - if: runner.os == 'Windows'
         timeout-minutes: 25
-        run: npm --workspace=packages/desktop run test
+        run: npm --workspace=packages/desktop run test -- essentials
       - if: always() && runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:

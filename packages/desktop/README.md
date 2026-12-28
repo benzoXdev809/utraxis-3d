@@ -20,6 +20,7 @@ You need [Rust](https://rustup.rs) and the Visual Studio C++ build tools. From t
 npm ci
 npm run build:desktop
 npm run test:desktop    # drives the compiled app; close other copies of the app first
+SOFTWARE=1 npm run test:desktop -- essentials    # without the graphics card, as on GitHub
 ```
 
 The installer is written to `packages/desktop/src-tauri/target/release/bundle/nsis/`. It carries no publisher signature: SmartScreen shows a warning. [Microsoft guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).

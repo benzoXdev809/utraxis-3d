@@ -63,6 +63,7 @@ node tools/bench/bench.mjs   # speed of the engine and the editor, with CHROME s
 - `packages/engine/src/joiner.ts`, `build-worker.ts`, `join-messages.ts` — solids joined in a Web Worker; `art-mesh.ts` reads their drawings, which a worker cannot
 - `packages/engine/src/apart.ts` — exploded view and structures that build themselves (no React)
 - `packages/engine/src/studio.tsx` — shadows of the shape on itself, image refined at rest; pictures go through `studioOf(scene).still()`
+- `packages/engine/src/studio.tsx` waits between images: a picture is drawn from a frozen scene (`freeze`), never faster than the device (`Backlog`)
 - `packages/engine/src/gizmo.tsx`, `guides.tsx` — handles on the selection, floor and X, Y, Z axes
 - `packages/engine/src/rod.ts` — lines drawn as round rods (no React)
 - `packages/engine/src/finish.ts`, `look.tsx` — surface finishes and effects, computed in shaders: they are not part of exported 3D files

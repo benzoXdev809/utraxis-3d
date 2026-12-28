@@ -35,7 +35,7 @@ Five tests of the engine need the fonts that the desktop build downloads. They a
 | --- | --- | --- |
 | Engine and editor | `npm test` | Watertight shapes, files, projects, undo, translations |
 | Desktop shell | `cargo test` in `packages/desktop/src-tauri` | Files opened and written |
-| Windows app | `npm run test:desktop`, after `npm run build:desktop` | The compiled app, driven like a person would |
+| Windows app | `npm run test:desktop`, after `npm run build:desktop` | The compiled app, driven like a person would. All of its checks have to pass on a computer with a graphics card before a release: GitHub, which has none, only runs the `essentials` |
 | Linux app | `npm --workspace=packages/desktop run test:linux` | The installed package |
 | An update | [Trying an update](docs/DEPLOY.md#trying-an-update) | From an old version to a new one |
 

@@ -29,6 +29,10 @@ const STILL_FOR = 160;
 const FADE = 28;
 /** Milliseconds one image may take before the device is left alone */
 const TOO_SLOW = 220;
+/** Images handed to the graphics card before the first of them is ready */
+const AHEAD = 3;
+/** Milliseconds a picture may take: past them, it is delivered as refined as it is */
+const PATIENCE = 20_000;
 /** How much of the light from all around a hollow can lose */
 const DEPTH = 0.82;
 /** Half the width of the light, seen from the shape */
@@ -38,9 +42,11 @@ const MAP_SIZE = 2048;
 export interface StudioHandle {
   /**
    * Draw a refined image on the canvas, at its present size. `floor` is false
-   * for a shape without its shadow on the ground, to cut it out.
+   * for a shape without its shadow on the ground, to cut it out. After `patience`
+   * milliseconds the image stays as it is: a device without a graphics card
+   * would need minutes for all of its samples.
    */
-  still: (options?: { samples?: number; floor?: boolean }) => Promise<void>;
+  still: (options?: { samples?: number; floor?: boolean; patience?: number }) => Promise<void>;
 }
 
 /** The studio of a scene, when it has one. For exports. */
@@ -96,6 +102,90 @@ function aim(sun: THREE.DirectionalLight, from: THREE.Vector3, { center, radius 
   // About a point and a half of the shadow map: enough not to shade itself
   sun.shadow.normalBias = (radius * 3) / sun.shadow.mapSize.x;
   sun.shadow.bias = -0.0004;
+}
+
+// ---------------------------------------------------------------------------
+// How fast the device is
+// ---------------------------------------------------------------------------
+
+/**
+ * Tells when images are really drawn. Asking for one returns at once, whatever
+ * it costs: without a graphics card, hundreds of them would pile up until the
+ * browser gives up on the page.
+ */
+export class Backlog {
+  private pending: { sync: WebGLSync; since: number }[] = [];
+  /** Milliseconds the slowest image took since this was last set to 0 */
+  slowest = 0;
+  private cameOut = 0;
+
+  constructor(private gl: Pick<WebGL2RenderingContext, "fenceSync" | "clientWaitSync" | "deleteSync" | "flush" | "SYNC_GPU_COMMANDS_COMPLETE" | "TIMEOUT_EXPIRED">, private clock = () => performance.now()) {}
+
+  /** An image was just asked for */
+  asked() {
+    const sync = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.gl.flush();
+    if (sync) this.pending.push({ sync, since: this.clock() });
+  }
+
+  /** Whether the device is ready for one more */
+  get ready() {
+    while (this.pending.length > 0) {
+      const { sync, since } = this.pending[0];
+      if (this.gl.clientWaitSync(sync, 0, 0) === this.gl.TIMEOUT_EXPIRED) break;
+      this.gl.deleteSync(sync);
+      this.pending.shift();
+      const now = this.clock();
+      this.slowest = Math.max(this.slowest, now - Math.max(since, this.cameOut));
+      this.cameOut = now;
+    }
+    return this.pending.length < AHEAD;
+  }
+
+  forget() {
+    for (const { sync } of this.pending) this.gl.deleteSync(sync);
+    this.pending = [];
+    this.slowest = 0;
+  }
+}
+
+/**
+ * Holds a scene as it is now, whatever moves it or resizes its canvas between
+ * two images: the page keeps running while a picture is refined, and a slow
+ * device leaves it a lot of time. Call `hold` before each image.
+ */
+export function freeze(
+  gl: Pick<THREE.WebGLRenderer, "getSize" | "setSize" | "getPixelRatio" | "setPixelRatio">,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+) {
+  scene.updateMatrixWorld();
+  camera.updateMatrixWorld();
+  const places: [THREE.Object3D, THREE.Matrix4, boolean][] = [];
+  scene.traverse((object) => { places.push([object, object.matrixWorld.clone(), object.visible]); });
+  const eye = camera.matrixWorld.clone();
+  const lens = camera instanceof THREE.PerspectiveCamera ? { aspect: camera.aspect, fov: camera.fov, near: camera.near, far: camera.far, zoom: camera.zoom } : null;
+  const size = gl.getSize(new THREE.Vector2());
+  const ratio = gl.getPixelRatio();
+  const automatic = [scene.matrixWorldAutoUpdate, camera.matrixWorldAutoUpdate];
+  scene.matrixWorldAutoUpdate = camera.matrixWorldAutoUpdate = false;
+  return {
+    hold() {
+      if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio);
+      if (!gl.getSize(new THREE.Vector2()).equals(size)) gl.setSize(size.x, size.y, false);
+      for (const [object, place, visible] of places) {
+        object.matrixWorld.copy(place);
+        object.visible = visible;
+      }
+      camera.matrixWorld.copy(eye);
+      camera.matrixWorldInverse.copy(eye).invert();
+      if (lens) Object.assign(camera, lens);
+      (camera as THREE.PerspectiveCamera).updateProjectionMatrix?.();
+    },
+    release() {
+      [scene.matrixWorldAutoUpdate, camera.matrixWorldAutoUpdate] = automatic;
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -375,6 +465,7 @@ export function Studio({ lightPosition, lightIntensity, floor: withFloor, refine
 
   const tools = useMemo(() => {
     const accumulator = new Accumulator(gl);
+    const backlog = new Backlog(gl.getContext() as WebGL2RenderingContext);
     const sphere = new THREE.Sphere();
     const toLight = new THREE.Vector3();
     const across = new THREE.Vector3();
@@ -440,8 +531,11 @@ export function Studio({ lightPosition, lightIntensity, floor: withFloor, refine
 
     const fits = () => accumulator.fits(meshes, floor, camera);
     const begin = () => accumulator.begin(meshes, sphere, floor, camera);
-    const sample = () => accumulator.sample(camera as THREE.PerspectiveCamera, draw);
-    return { accumulator, survey, draw, fits, begin, sample };
+    const sample = () => {
+      accumulator.sample(camera as THREE.PerspectiveCamera, draw);
+      backlog.asked();
+    };
+    return { accumulator, backlog, survey, draw, fits, begin, sample };
   }, [gl, scene, camera, sun, floor]);
 
   // Any image asked for by the scene means that something changed
@@ -468,12 +562,19 @@ export function Studio({ lightPosition, lightIntensity, floor: withFloor, refine
     let slowFrames = 0;
     const step = (now: number) => {
       if (current.busy) return;
-      if (last && now - last > TOO_SLOW && ++slowFrames > 2) {
+      const { ready } = tools.backlog;
+      if ((last && now - last > TOO_SLOW) || tools.backlog.slowest > TOO_SLOW) slowFrames++;
+      tools.backlog.slowest = 0;
+      last = now;
+      if (slowFrames > 2) {
         current.slow = true;
         tools.draw(0);
         return;
       }
-      last = now;
+      if (!ready) {
+        current.frame = requestAnimationFrame(step);
+        return;
+      }
       tools.sample();
       tools.accumulator.present();
       if (!tools.accumulator.done) current.frame = requestAnimationFrame(step);
@@ -487,24 +588,30 @@ export function Studio({ lightPosition, lightIntensity, floor: withFloor, refine
   useEffect(() => {
     const current = state.current;
     const handle: StudioHandle = {
-      still: async ({ samples = IN_PICTURE, floor: onFloor = true } = {}) => {
+      still: async ({ samples = IN_PICTURE, floor: onFloor = true, patience = PATIENCE } = {}) => {
         current.busy = true;
         clearTimeout(current.quiet);
         cancelAnimationFrame(current.frame);
+        tools.survey(onFloor && settings.current.withFloor);
+        const frozen = freeze(gl, scene, camera);
         try {
-          tools.survey(onFloor && settings.current.withFloor);
           tools.begin();
-          let pause = performance.now();
+          const start = performance.now();
+          let pause = start;
           for (let i = 0; i < samples; i++) {
+            frozen.hold();
             tools.sample();
             // Hand over to the page now and then: a frozen tab looks like a crash
-            if (performance.now() - pause > 60) {
+            while (!tools.backlog.ready || performance.now() - pause > 60) {
               await new Promise((resolve) => setTimeout(resolve));
               pause = performance.now();
             }
+            if (performance.now() - start > patience) break;
           }
+          frozen.hold();
           tools.accumulator.present();
         } finally {
+          frozen.release();
           current.busy = false;
         }
       },
@@ -514,10 +621,11 @@ export function Studio({ lightPosition, lightIntensity, floor: withFloor, refine
       if (scene.userData.studio === handle) delete scene.userData.studio;
       clearTimeout(current.quiet);
       cancelAnimationFrame(current.frame);
+      tools.backlog.forget();
       tools.accumulator.dispose();
       scene.traverse((object) => { if (object.name === SHADOW_NAME) object.visible = true; });
     };
-  }, [scene, tools]);
+  }, [gl, scene, camera, tools]);
 
   useEffect(() => () => {
     sun.shadow.dispose();
