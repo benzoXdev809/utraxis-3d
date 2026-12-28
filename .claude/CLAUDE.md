@@ -69,7 +69,7 @@ node tools/bench/bench.mjs   # speed of the engine and the editor, with CHROME s
 - `packages/web/src/lib/shape-recognition.ts` — turns a hand drawn stroke of the sketch pad into a clean shape
 - `packages/web/src/lib/i18n.ts`, `french.ts` — the editor in English and French
 - `packages/web/src/lib/scenes/` — the large structures, written with the helpers of `kit.ts`; `demos.ts` lists every demo, `french-parts.ts` names their parts
-- `tools/atelier/` — makes the pictures of the documentation: `node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [name…]`, with `CHROME` set; `tools/workbench.mjs` is shared with `tools/bench/`
+- `tools/atelier/` — makes the pictures of the documentation: `node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [compare] [name…]`, with `CHROME` set; `tools/workbench.mjs` is shared with `tools/bench/`
 - `packages/web/src/lib/templates.ts`, `components/welcome-dialog.tsx` — ready models and the tutorial
 - `packages/web/src/lib/sketch.ts`, `backdrop.ts`, `view-settings.ts` — free drawing, backgrounds, display preferences
 - `packages/engine/src/scene.tsx` — Three.js rendering pipeline
@@ -82,6 +82,7 @@ node tools/bench/bench.mjs   # speed of the engine and the editor, with CHROME s
 - `packages/desktop/src-tauri/src/lib.rs` — desktop window and save dialog
 - `packages/desktop/src-tauri/src/updates.rs` — finds and installs signed updates; `scripts/release-config.mjs` and `update-manifest.mjs` prepare them, `.github/workflows/release.yml` runs them, `scripts/update-test.mjs` tries one
 - `packages/web/src/app/page.tsx` — main editor page
+- `packages/web/src/app/compare/page.web.tsx` — flat and 3D with a sliding bar; `.web.tsx` pages are only on the website, not in the desktop app
 - `packages/web/src/components/svg-to-3d-canvas.tsx` — editor wrapper around `<Utraxis3D>`
 
 ## Important notes

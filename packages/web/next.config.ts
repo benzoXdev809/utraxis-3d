@@ -26,7 +26,8 @@ const nextConfig: NextConfig = {
   // The desktop app has no server: static files only, without the API routes
   ...(isDesktop
     ? { output: "export", pageExtensions: ["tsx"] }
-    : { headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }] }),
+    // Pages that only the website has end in .web.tsx
+    : { pageExtensions: ["web.tsx", "tsx", "ts"], headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }] }),
 };
 
 export default nextConfig;

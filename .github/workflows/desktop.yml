@@ -18,10 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, bundles: nsis }
-          - { os: macos-latest, bundles: "app,dmg" }
-          - { os: ubuntu-22.04, bundles: "deb,appimage" }
+        # macOS stays out of releases: nobody has started it yet
+        include: ${{ fromJSON(inputs.release != '' &&
+          '[{"os":"windows-latest","bundles":"nsis"},{"os":"ubuntu-22.04","bundles":"deb,appimage"}]' ||
+          '[{"os":"windows-latest","bundles":"nsis"},{"os":"ubuntu-22.04","bundles":"deb,appimage"},{"os":"macos-latest","bundles":"app,dmg"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -36,7 +36,7 @@ jobs:
           workspaces: packages/desktop/src-tauri
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
           sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - run: npm ci
       - if: runner.os == 'Linux'
@@ -71,7 +71,13 @@ jobs:
           name: linux-pictures
           path: ${{ runner.temp }}/shots/**/*.png
       - if: runner.os == 'Windows'
+        timeout-minutes: 25
         run: npm --workspace=packages/desktop run test
+      - if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-pictures
+          path: packages/desktop/test-files/screenshots/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: utraxis-3d-${{ matrix.os }}
@@ -82,7 +88,7 @@ jobs:
             packages/desktop/src-tauri/target/release/bundle/**/*.deb
             packages/desktop/src-tauri/target/release/bundle/**/*.AppImage
 
-  # Only what passed its checks gets here. macOS stays out: nobody has started it yet
+  # Only what passed its checks gets here
   attach:
     if: ${{ !cancelled() && inputs.release != '' }}
     needs: build

@@ -139,8 +139,8 @@ async function pictureOf({ id, props, angle: [rotationX, rotationY] }: Source, w
   const view = (frameloop: "demand" | "never") => show(
     // A canvas of its own for each: `Grab` only sees the one it is mounted in
     <div key={id} style={{ width, height, position: "absolute", left: 0, top: 0 }}>
-      <Utraxis3D {...props} rotationX={rotationX} rotationY={rotationY} studio shadow={false} intro="none" interactive={false} zoom={8} fov={28}
-        toneMapping="filmic" frameloop={frameloop} dpr={window.devicePixelRatio} onError={(error) => console.error(error.message)}>
+      <Utraxis3D toneMapping="filmic" {...props} rotationX={rotationX} rotationY={rotationY} studio shadow={false} intro="none" interactive={false} zoom={8} fov={28}
+        frameloop={frameloop} dpr={window.devicePixelRatio} onError={(error) => console.error(error.message)}>
         <Grab />
       </Utraxis3D>
     </div>
@@ -651,7 +651,54 @@ const raise = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Before and after
+// ---------------------------------------------------------------------------
+
+/** Front light: the colors stay close to those of the flat side */
+const COMPARE_LIGHT: Partial<Utraxis3DProps> = { lightPosition: [-3, 3, 7], lightIntensity: 2, ambientIntensity: 0.6, toneMapping: "neutral" };
+
+/** What is brought and what it becomes, one over the other, with a bar between them. */
+const compare = {
+  async ids() {
+    return (await sources()).map(({ id }) => id);
+  },
+  async start(id: string, width: number, height: number) {
+    const source = (await sources()).find((entry) => entry.id === id)!;
+    const { url } = await pictureOf({ ...source, props: { ...source.props, ...COMPARE_LIGHT } }, width, height, 0.8);
+    const { flat, from, to, glow } = source;
+    const scale = Math.min((width * 0.74) / flat.width, (height * 0.74) / flat.height);
+    const full = { left: 0, top: 0, width, height };
+    show(
+      <div id="sheet" className="compare" style={{ width, height }}>
+        <div className={`side paper ${id === "sketch" ? "dark" : ""}`} style={full}>
+          <img src={flat.toDataURL("image/png")} alt="" style={{
+            left: (width - flat.width * scale) / 2, top: (height - flat.height * scale) / 2, width: flat.width * scale, height: flat.height * scale,
+          }} />
+        </div>
+        <div className="side solid" style={{ ...full, background: `radial-gradient(ellipse 70% 80% at 50% 50%, ${glow[0]}, ${glow[1]} 60%, #100b2b 100%)` }}>
+          <div className="grid" />
+          <img src={url} style={full} alt="" />
+        </div>
+        <span className="tag before">{from}</span>
+        <span className="tag after">{to}</span>
+        <div className="bar"><i /></div>
+      </div>
+    );
+    await ready();
+    return { id, from, to };
+  },
+  /** Put the bar at `share` of the width; without the bar and the words when `bare` */
+  at(share: number, bare = false) {
+    const sheet = document.getElementById("sheet")!;
+    sheet.style.setProperty("--at", `${share * 100}%`);
+    sheet.classList.toggle("bare", bare);
+    sheet.querySelector<HTMLElement>(".before")!.style.opacity = String(Math.min(1, Math.max(0, (share - 0.2) * 8)));
+    sheet.querySelector<HTMLElement>(".after")!.style.opacity = String(Math.min(1, Math.max(0, (0.72 - share) * 8)));
+  },
+};
+
 declare global {
   interface Window { atelier: unknown }
 }
-window.atelier = { plate: drawPlate, exploded: drawExploded, thumb: drawThumb, fromFlat: drawFromFlat, social: drawSocial, film, raise, ids: PLATES.map(({ id }) => id) };
+window.atelier = { plate: drawPlate, exploded: drawExploded, thumb: drawThumb, fromFlat: drawFromFlat, social: drawSocial, film, raise, compare, ids: PLATES.map(({ id }) => id) };

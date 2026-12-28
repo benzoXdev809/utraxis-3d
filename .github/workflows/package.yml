@@ -1,0 +1,35 @@
+name: Package
+
+# The React component on GitHub Packages, as @benzoxdev809/utraxis3d: this registry
+# only takes names that start with the account. It runs when a release is published,
+# and by hand from the Actions tab.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+      - run: npm ci
+      - run: npm run build:engine
+      - run: npm --workspace=packages/engine test
+      - name: Give the package the name of the account
+        working-directory: packages/engine
+        run: npm pkg set name=@benzoxdev809/utraxis3d
+      - name: Publish
+        working-directory: packages/engine
+        run: npm publish --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

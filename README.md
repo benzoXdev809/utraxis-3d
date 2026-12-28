@@ -9,6 +9,13 @@
 <p align="center"><strong><a href="https://utraxis-3d.vercel.app">Open it in your browser</a> · <a href="https://github.com/benzoXdev809/utraxis-3d/releases/latest">Download for Windows or Linux</a></strong></p>
 
 <p align="center">
+<a href="https://utraxis-3d.vercel.app"><img src="https://img.shields.io/badge/Website-utraxis--3d.vercel.app-6f63ff" alt="Website: utraxis-3d.vercel.app"></a>
+<a href="https://github.com/benzoXdev809/utraxis-3d/releases/latest"><img src="https://img.shields.io/github/v/release/benzoXdev809/utraxis-3d?label=Release&color=ffc23d" alt="Latest release"></a>
+<a href="https://github.com/benzoXdev809/utraxis-3d/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/benzoXdev809/utraxis-3d/ci.yml?branch=main&label=Tests" alt="State of the tests"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-33b38a" alt="MIT license"></a>
+</p>
+
+<p align="center">
 <a href="#open-the-workshop">Open the workshop</a> ·
 <a href="#from-flat-to-3d">From flat to 3D</a> ·
 <a href="#the-plates">The plates</a> ·
@@ -20,6 +27,10 @@
 This film is not an edit. It is the editor's **Builds itself** animation, on a project that you can open, take apart, paint and print.
 
 ## From flat to 3D
+
+<p align="center"><a href="https://utraxis-3d.vercel.app/compare"><img src=".github/assets/logo-to-3d.webp" width="100%" alt="A bar slides over a logo, a sketch and a pixel drawing: flat on its left, in 3D on its right."></a></p>
+
+<p align="center"><strong><a href="https://utraxis-3d.vercel.app/compare">Slide the bar yourself</a></strong> · logo, sketch, pixels, words, photo, relief and shapes</p>
 
 <p align="center"><img src=".github/assets/flat-to-3d.webp" width="100%" alt="A word, a sketch, a pixel logo, a picture and three structures start as flat pictures, then rise into 3D and turn."></p>
 

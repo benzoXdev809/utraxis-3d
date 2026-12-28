@@ -5,10 +5,11 @@
  *
  * Makes every picture of the project page from the structures themselves:
  *
- *   node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [name…]
+ *   node tools/atelier/atelier.mjs [plates] [thumbs] [social] [film] [flat] [raise] [compare] [name…]
  *
  * `flat` is the plate that shows a picture, a sketch or a logo beside its 3D
- * shape, and `raise` the film of the same. Without a word, it makes them all.
+ * shape, and `raise` the film of the same. `compare` is the bar that slides
+ * between a flat thing and its 3D, for the project page and the website. Without a word, it makes them all.
  * With the name of a structure, only that one. Needs `npm ci`, and Chrome or Edge (CHROME=path to use another one).
  */
 
@@ -21,7 +22,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const sharp = from("packages/web")("sharp");
 
 const words = process.argv.slice(2);
-const KINDS = ["plates", "thumbs", "social", "film", "flat", "raise"];
+const KINDS = ["plates", "thumbs", "social", "film", "flat", "raise", "compare"];
 const kinds = words.filter((word) => KINDS.includes(word));
 const names = words.filter((word) => !KINDS.includes(word));
 const wants = (kind) => kinds.length === 0 || kinds.includes(kind);
@@ -73,6 +74,10 @@ const CYCLE = 12;
 const RATE = 12;
 /** Seconds that each flat thing gets to become 3D and be looked at */
 const RAISED = 4;
+/** The bar: seconds of one way and back, images per second, and what the film shows */
+const SLIDE = 5;
+const SLIDE_RATE = 20;
+const SLIDE_FILM = ["logo", "sketch", "pixels"];
 
 try {
   const { ids } = await open({ width: 400, height: 300 }, 1).then(async (page) => {
@@ -131,6 +136,34 @@ try {
       ".github/assets/flat-to-3d.webp"
     );
     await page.close();
+  }
+
+  if (wants("compare") && names.length === 0) {
+    const page = await open({ width: 960, height: 600 }, 1.5);
+    for (const id of await page.evaluate(() => window.atelier.compare.ids())) {
+      await page.evaluate((name) => window.atelier.compare.start(name, 960, 600), id);
+      for (const [side, share] of [["flat", 1], ["solid", 0]]) {
+        await page.evaluate((at) => window.atelier.compare.at(at, true), share);
+        await save(sharp(await take(page)).webp({ quality: 84, effort: 6 }), `packages/web/src/assets/compare/${id}-${side}.webp`);
+      }
+    }
+    await page.close();
+
+    const small = await open({ width: 960, height: 540 }, 1);
+    const frames = [];
+    for (const id of SLIDE_FILM) {
+      await small.evaluate((name) => window.atelier.compare.start(name, 960, 540), id);
+      for (let i = 0; i < SLIDE * SLIDE_RATE; i++) {
+        // From the flat side to the 3D one and back, slower at both ends
+        await small.evaluate((at) => window.atelier.compare.at(at), 0.5 + 0.44 * Math.cos((2 * Math.PI * i) / (SLIDE * SLIDE_RATE)));
+        frames.push(await take(small));
+      }
+    }
+    await save(
+      sharp(frames, { join: { animated: true } }).webp({ quality: 66, effort: 5, loop: 0, delay: frames.map(() => Math.round(1000 / SLIDE_RATE)), minSize: true }),
+      ".github/assets/logo-to-3d.webp"
+    );
+    await small.close();
   }
 
   if (wants("film")) {

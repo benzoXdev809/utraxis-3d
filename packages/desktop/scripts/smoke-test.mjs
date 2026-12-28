@@ -26,6 +26,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const app = path.resolve(here, "../src-tauri/target/release/utraxis-3d.exe");
 const shots = path.join(folder, "screenshots");
 const PORT = 9333;
+/** The machines of GitHub have two cores and no graphics card: everything gets more time there */
+const SLOW = process.env.CI ? 4 : 1;
 // A throwaway profile: the user's own projects are never touched
 const profile = mkdtempSync(path.join(tmpdir(), "utraxis-3d-test-"));
 
@@ -54,25 +56,33 @@ async function check(name, action) {
 const env = {
   ...process.env,
   WEBVIEW2_USER_DATA_FOLDER: profile,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}${process.env.CI ? " --enable-unsafe-swiftshader" : ""}`,
 };
 
 async function open(...files) {
   const child = spawn(app, files, { env });
-  for (let attempt = 0; attempt < 60; attempt++) {
+  let said = "", reason = "nothing answered";
+  child.stderr.on("data", (text) => { said += text; });
+  child.once("error", (error) => { said += error.message; });
+  for (let attempt = 0; attempt < 60 * SLOW && child.exitCode === null; attempt++) {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
       const page = browser.contexts()[0].pages()[0];
       if (page) return { child, browser, page };
       await browser.close();
-    } catch {
+    } catch (error) {
       // Not listening yet
+      reason = error.message.split("\n")[0];
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
+  const ended = child.exitCode === null ? "still running" : `ended with code ${child.exitCode}`;
   child.kill();
-  throw new Error("The app did not open.");
+  throw new Error(`The app did not open: ${ended}, ${reason}. ${said.slice(0, 600)}`);
 }
+
+/** Leave the page time to work */
+const pause = (milliseconds) => page.waitForTimeout(milliseconds * SLOW);
 
 async function close({ child, browser }) {
   const ended = new Promise((resolve) => child.once("exit", resolve));
@@ -83,7 +93,7 @@ async function close({ child, browser }) {
 
 const problems = [];
 function watch(page) {
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(8000 * SLOW);
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("request", (r) => {
@@ -104,13 +114,13 @@ const importFile = (...names) => page.locator('input[type=file][accept*=".glb"]'
 const shoot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
 /** Time for the shape to be rebuilt and drawn, then make sure nothing failed */
 async function settle() {
-  await page.waitForTimeout(700);
+  await pause(700);
   const message = page.getByRole("status");
   if (await message.count()) throw new Error(await message.innerText());
 }
 
 await check("opens with a 3D canvas", async () => {
-  await page.waitForSelector("canvas", { timeout: 15_000 });
+  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
   await settle();
   await shoot("start");
   return page.url();
@@ -155,7 +165,7 @@ await check("changes the color of one letter", async () => {
   await page.getByRole("group", { name: "Letters" }).getByRole("button").first().click();
   await page.getByLabel(/^Settings of/).locator("input[type=color]").fill("#00ff88");
   await settle();
-  await page.waitForTimeout(800);
+  await pause(800);
   const color = await page.evaluate(() => JSON.parse(localStorage.getItem("utraxis3d:project")).partStyles.text[0].color);
   if (color !== "#00ff88") throw new Error(String(color));
   await shoot("letter");
@@ -214,7 +224,7 @@ await page.evaluate(() => {
   };
 });
 async function saved(count) {
-  await page.waitForFunction((n) => window.__saved.length >= n, count, { timeout: 40_000 });
+  await page.waitForFunction((n) => window.__saved.length >= n, count, { timeout: 40_000 * SLOW });
   const file = await page.evaluate(() => window.__saved.at(-1));
   return { ...file, text: String.fromCharCode(...file.start) };
 }
@@ -273,7 +283,7 @@ await check("records and converts an MP4 offline", async () => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Video", exact: true }).click();
   await page.getByRole("button", { name: "Record a video" }).click();
-  await page.waitForTimeout(3000);
+  await pause(3000);
   await page.getByRole("button", { name: "Stop recording" }).click();
   await page.getByRole("button", { name: "Download MP4" }).click();
   const file = await saved(5);
@@ -305,7 +315,7 @@ await check("paints a shape with the fill tool", async () => {
   await page.getByRole("button", { name: "Paint", exact: true }).click();
   await page.getByRole("button", { name: "Fill", exact: true }).click();
   await page.getByRole("button", { name: "Paint with #3b82f6" }).click();
-  await page.waitForTimeout(700);
+  await pause(700);
   const box = await page.locator("canvas").first().boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("utraxis3d:project")).paint.file.length === 1);
@@ -368,7 +378,7 @@ await check("turns a drawing into a printable shape", async () => {
   await page.getByRole("button", { name: "Rectangle", exact: true }).click();
   await drag(pad, [0.25, 0.45], [0.75, 0.85]);
   await settle();
-  await page.waitForTimeout(500);
+  await pause(500);
   const strokes = (await project()).sketch.length;
   if (strokes !== 2) throw new Error(`${strokes} strokes`);
   await shoot("drawing");
@@ -382,7 +392,7 @@ await check("bends text into a circle that stays printable", async () => {
   await page.getByRole("button", { name: "Shape", exact: true }).click();
   await page.getByRole("button", { name: "Circle", exact: true }).click();
   await settle();
-  await page.waitForTimeout(500);
+  await pause(500);
   if ((await project()).shape.circle !== 360) throw new Error("Not a circle");
   await shoot("circle");
   await page.getByRole("button", { name: "Close settings" }).click();
@@ -398,15 +408,15 @@ await check("paints both sides at once and toggles the divider lines", async () 
   await page.getByRole("button", { name: "Paint", exact: true }).click();
   await page.getByRole("button", { name: "Brush", exact: true }).click();
   await page.getByRole("button", { name: "Mirror painting" }).click();
-  await page.waitForTimeout(700);
+  await pause(700);
   const before = (await project()).paint.file.length;
   await drag(page.locator("canvas").first(), [0.46, 0.46], [0.47, 0.52]);
-  await page.waitForTimeout(800);
+  await pause(800);
   const added = (await project()).paint.file.length - before;
   if (added !== 2) throw new Error(`${added} paint steps`);
   // Both sides must be painted as wide, even where one is higher than the other
   await page.mouse.move(5, 300);
-  await page.waitForTimeout(300);
+  await pause(300);
   const [left, right] = await page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
@@ -436,7 +446,7 @@ await check("puts a gradient behind, in the picture too", async () => {
   await page.getByRole("combobox", { name: "Style" }).click();
   await page.getByRole("option", { name: "Gradient" }).click();
   await page.getByRole("button", { name: "Sunset" }).click();
-  await page.waitForTimeout(700);
+  await pause(700);
   await shoot("gradient");
   // The video check left the bar on "Video"
   await page.getByRole("button", { name: "Image", exact: true }).click();
@@ -503,7 +513,7 @@ await check("tidies a shape drawn by hand", async () => {
   await page.mouse.down();
   for (let i = 1; i <= 40; i++) await page.mouse.move(...at((i / 40) * Math.PI * 2));
   await page.mouse.up();
-  await page.waitForTimeout(800);
+  await pause(800);
   const last = (await project()).sketch.at(-1);
   if (last.tool !== "ellipse") throw new Error(`Kept as ${last.tool}`);
   await shoot("tidy");
@@ -516,10 +526,10 @@ await check("sculpts a letter and keeps it printable", async () => {
   await page.getByRole("button", { name: "Paint", exact: true }).click();
   await page.getByRole("button", { name: "Sculpt", exact: true }).click();
   await page.getByRole("button", { name: "Pull out", exact: true }).click();
-  await page.waitForTimeout(700);
+  await pause(700);
   const canvas = page.locator("canvas").first();
   await drag(canvas, [0.5, 0.45], [0.5, 0.55]);
-  await page.waitForTimeout(800);
+  await pause(800);
   const step = (await project()).paint.text.at(-1);
   if (step?.tool !== "sculpt") throw new Error(`Last step is ${step?.tool}`);
   await shoot("sculpt");
@@ -549,12 +559,12 @@ await check("dresses the surface and sets it moving without a shader error", asy
   await openSection("Material");
   for (const surface of ["Wood", "Hammered", "Carbon fiber"]) {
     await choose("Surface", surface);
-    await page.waitForTimeout(600);
+    await pause(600);
   }
   await openSection("Animation and effects");
   for (const effect of ["Wave", "Glitch", "Sparkles"]) {
     await choose("Effect", effect);
-    await page.waitForTimeout(600);
+    await pause(600);
   }
   await shoot("surface-effect");
   if (problems.length > before) throw new Error(problems.slice(before).join(" | ").slice(0, 300));
@@ -572,7 +582,7 @@ await check("hollows a ready model into a cup, ready to print", async () => {
   await dialog.getByRole("button", { name: "Pencil cup" }).click();
   await closeSettings();
   await settle();
-  await page.waitForTimeout(800);
+  await pause(800);
   const { inputTab, solids } = await project();
   if (inputTab !== "build" || solids[0].open !== "top") throw new Error(`${inputTab} ${solids[0]?.open}`);
   await shoot("cup");
@@ -587,14 +597,14 @@ await check("takes a structure of a thousand parts apart, and still exports it w
   await dialog.getByRole("button", { name: "Steam locomotive" }).click();
   await closeSettings();
   await settle();
-  await page.waitForTimeout(1500);
+  await pause(1500);
   const { solids } = await project();
   if (solids.length < 1000) throw new Error(`${solids.length} parts`);
   await openTool("Shapes and Holes");
   const slider = page.getByRole("slider", { name: "Exploded view" });
   await slider.focus();
   for (let i = 0; i < 10; i++) await slider.press("ArrowRight");
-  await page.waitForTimeout(1200);
+  await pause(1200);
   await shoot("exploded");
   // It once counted the finished image, which is drawn on two triangles
   const drawn = await page.locator("[data-geometries]").innerText();
@@ -602,7 +612,7 @@ await check("takes a structure of a thousand parts apart, and still exports it w
   await expectPrintable();
   await page.getByRole("button", { name: "Download 3D" }).click();
   await dialog.getByText("3MF", { exact: true }).click();
-  await dialog.getByText("206.0 × 78.0 × 106.3 mm").waitFor({ timeout: 15_000 });
+  await dialog.getByText("206.0 × 78.0 × 106.3 mm").waitFor({ timeout: 15_000 * SLOW });
   const before = await page.evaluate(() => window.__saved.length);
   await dialog.getByRole("button", { name: "Download .3mf" }).click();
   const file = await saved(before + 1);
@@ -616,9 +626,9 @@ await check("builds a structure up before your eyes", async () => {
   await openSection("Animation and effects");
   const animation = page.locator("select").filter({ has: page.locator('option[value="assemble"]') });
   await animation.selectOption("assemble");
-  await page.waitForTimeout(2500);
+  await pause(2500);
   const [early] = [await page.locator("canvas").first().screenshot(), await shoot("assembling")];
-  await page.waitForTimeout(2500);
+  await pause(2500);
   const later = await page.locator("canvas").first().screenshot();
   if (early.equals(later)) throw new Error("Nothing moves");
   await animation.selectOption("none");
@@ -632,7 +642,7 @@ await check("turns a line drawing into round rods that print", async () => {
   await page.getByRole("button", { name: "Ellipse", exact: true }).click();
   await drag(page.getByRole("img", { name: "Drawing pad" }), [0.2, 0.2], [0.8, 0.8]);
   await settle();
-  await page.waitForTimeout(500);
+  await pause(500);
   if ((await project()).sketch.at(-1).edge !== "rod") throw new Error("Not a rod");
   await shoot("rod");
   await expectPrintable();
@@ -664,12 +674,12 @@ await check("shows its news, and says when it cannot look for updates", async ()
 
 await check("remembers an imported model after a restart", async () => {
   await importFile("knot.obj");
-  await page.waitForTimeout(1500);
+  await pause(1500);
   await close(session);
   session = await open();
   page = session.page;
   watch(page);
-  await page.waitForSelector("canvas", { timeout: 15_000 });
+  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
   await settle();
   await shoot("after-restart");
   await openPanel();
@@ -681,7 +691,7 @@ await check("opens the file it is launched with", async () => {
   session = await open(path.join(folder, "cube.step"));
   page = session.page;
   watch(page);
-  await page.waitForSelector("canvas", { timeout: 15_000 });
+  await page.waitForSelector("canvas", { timeout: 15_000 * SLOW });
   await openPanel();
   await page.getByText("cube.step").first().waitFor();
   await settle();
