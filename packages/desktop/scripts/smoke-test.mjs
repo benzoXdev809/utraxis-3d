@@ -14,7 +14,7 @@
  * to try again quickly: `node scripts/smoke-test.mjs rods French`.
  */
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -75,6 +75,10 @@ async function open(...files) {
       reason = error.message.split("\n")[0];
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  if (process.env.CI) {
+    const list = "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' or Name='utraxis-3d.exe'\" | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(700, $_.CommandLine.Length)) }";
+    console.log(spawnSync("powershell", ["-NoProfile", "-Command", list], { encoding: "utf8" }).stdout);
   }
   const ended = child.exitCode === null ? "still running" : `ended with code ${child.exitCode}`;
   child.kill();

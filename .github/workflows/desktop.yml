@@ -70,6 +70,15 @@ jobs:
         with:
           name: linux-pictures
           path: ${{ runner.temp }}/shots/**/*.png
+      # The web view of these machines does not listen to the variable that the test sets
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($hive in 'HKLM:', 'HKCU:') {
+            $key = "$hive\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $key -Force | Out-Null
+            Set-ItemProperty $key 'utraxis-3d.exe' '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
+          }
       - if: runner.os == 'Windows'
         timeout-minutes: 25
         run: npm --workspace=packages/desktop run test
@@ -78,6 +87,12 @@ jobs:
         with:
           name: windows-pictures
           path: packages/desktop/test-files/screenshots/*.png
+      # What failed its checks, to look into it
+      - if: failure() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-windows
+          path: packages/desktop/src-tauri/target/release/bundle/**/*.exe
       - uses: actions/upload-artifact@v4
         with:
           name: utraxis-3d-${{ matrix.os }}
