@@ -29,9 +29,9 @@ jobs:
     needs: check
     strategy:
       matrix:
+        # macOS stays out of releases: nobody has started it yet
         include:
           - { os: windows-latest, bundles: nsis }
-          - { os: macos-latest, bundles: "app,dmg" }
           - { os: ubuntu-22.04, bundles: "deb,appimage" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -54,6 +54,22 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # The app itself, on a virtual screen: a first visit, a large structure, exports, a restart
+      - if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb libfuse2
+          bundle="$PWD/packages/desktop/src-tauri/target/release/bundle"
+          sudo apt-get install -y "$(find "$bundle/deb" -maxdepth 1 -name '*.deb' -print -quit)"
+          appimage=$(find "$bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit)
+          for app in /usr/bin/utraxis-3d "$appimage"; do
+            xvfb-run -a -s "-screen 0 1280x900x24" node packages/desktop/scripts/smoke-test-linux.mjs "$app" "$RUNNER_TEMP/shots/$(basename "$app")"
+          done
+      - if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-pictures
+          path: ${{ runner.temp }}/shots/**/*.png
       # The web view of these machines does not listen to the variable that the test sets
       - if: runner.os == 'Windows'
         shell: pwsh
@@ -74,8 +90,6 @@ jobs:
             packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.exe
             packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.deb
             packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.AppImage
-            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.dmg
-            packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.app.tar.gz
             packages/desktop/src-tauri/target/release/bundle/**/Utraxis 3D*.sig
 
   draft:
@@ -99,6 +113,7 @@ jobs:
       - run: npm pack --workspace=packages/engine --pack-destination dist
       - run: |
           mv dist/notes.md notes.md
+          (cd dist && sha256sum -- *.exe *.deb *.AppImage *.tgz | tee SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Utraxis 3D ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*
         env:
           GH_TOKEN: ${{ github.token }}

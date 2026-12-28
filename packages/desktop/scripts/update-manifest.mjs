@@ -54,5 +54,23 @@ if (Object.keys(platforms).length === 0) throw new Error(`No signed installer in
 
 const notes = `## ${title}\n\n${points.map((point) => `- ${point}`).join("\n")}\n`;
 writeFileSync(path.join(to, "latest.json"), `${JSON.stringify({ version, notes, pub_date: `${date}T00:00:00Z`, platforms }, null, 2)}\n`);
-writeFileSync(path.join(to, "notes.md"), notes);
+
+/** The page people download from: the news, then which file is theirs */
+const DOWNLOADS = [
+  [/_x64-setup\.exe$/, "Windows 10 or 11"],
+  [/_amd64\.deb$/, "Debian, Ubuntu, Mint"],
+  [/_amd64\.AppImage$/, "Another Linux, 64-bit Intel or AMD"],
+  [/\.dmg$/, "macOS"],
+];
+const names = files.map((file) => plain(path.basename(file)));
+const rows = DOWNLOADS.flatMap(([pattern, computer]) => names.filter((name) => pattern.test(name)).map((name) => `| ${computer} | \`${name}\` |`));
+writeFileSync(path.join(to, "notes.md"), `${notes}
+## Which file
+
+| Your computer | File |
+| --- | --- |
+${rows.join("\n")}
+
+Windows shows a warning, because the installer has no paid certificate: *More info*, then *Run anyway*. On Linux, make the AppImage executable first. The checksums are in \`SHA256SUMS.txt\`.
+`);
 console.log(`${path.basename(fileURLToPath(import.meta.url))}: ${version} for ${Object.keys(platforms).join(", ")}`);

@@ -112,7 +112,7 @@ git tag v1.1.0
 git push origin main v1.1.0
 ```
 
-5. [Release](../.github/workflows/release.yml) tests, builds for Windows, macOS and Linux, signs, and prepares a **draft** release. Download an installer from it and try it.
+5. [Release](../.github/workflows/release.yml) tests, builds for Windows and Linux, drives the compiled apps, signs, and prepares a **draft** release. macOS stays out until somebody has tried it. Download an installer from it and try it.
 6. Press **Publish release**. That is the moment when people are told.
 7. Deploy the website. The pages left open offer to reload.
 
